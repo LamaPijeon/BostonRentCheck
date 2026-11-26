@@ -17,7 +17,7 @@ CKAN_API = "https://data.boston.gov/api/3/action/package_show"
 OUT_DIR = Path("data/raw")
 
 # How many recent years of 311 data to grab (the full history is huge)
-YEARS_OF_311 = 3
+YEARS_OF_311 = 6
 
 # CKAN dataset ids on Analyze Boston
 DATASETS = {
