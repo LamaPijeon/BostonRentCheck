@@ -15,6 +15,23 @@ You need:
 
 Data files are not in the repo. Everyone downloads their own copy with the steps below, which also guarantees it's current.
 
+### 0. Make sure Terminal can find MySQL
+
+Run:
+
+```
+mysql --version
+```
+
+If it prints a version number, skip ahead. If it says `command not found`, Terminal doesn't know where MySQL is installed. On a Mac, fix it once with:
+
+```
+echo 'export PATH="/usr/local/mysql/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+Then try `mysql --version` again. On Windows, see Troubleshooting below.
+
 ### 1. Install the Python dependency
 
 From the project folder:
@@ -43,9 +60,15 @@ It also writes `load_raw_data.sql`, made for your computer (it contains your fil
 
 If any download fails, the script says so at the end. Run it again before moving on.
 
+**Check the download worked** before loading it:
+
+- `ls -lh data/raw` should list exactly 10 files: `311_2021.csv` through `311_2026.csv` (the 6 most recent years), plus `permits.csv`, `property_assessment.csv`, `sam_addresses.csv`, and `violations.csv`. If any file ends in `.part`, that download was interrupted, so run the script again.
+- `grep "fiscal_year" load_raw_data.sql` should show a line ending in `` `fiscal_year` = '2026'; `` (or whatever the newest year is).
+- `wc -l data/raw/*.csv` gives rough row counts. None of the files should be tiny.
+
 ### 3. Load the raw data into MySQL
 
-Run these from Terminal in the project folder, **not** Workbench. Workbench cuts off any statement after 30 seconds, and some steps take longer.
+Run steps 3 through 5 one at a time, and wait for your prompt to come back before starting the next one. Run them from Terminal in the project folder, **not** Workbench. Workbench cuts off any statement after 30 seconds, and some steps take longer.
 
 ```
 mysql --local-infile=1 -u root -p < load_raw_data.sql
@@ -113,7 +136,7 @@ The build also creates SQL functions like `norm_street()` and `norm_owner()`, wh
 ## Troubleshooting
 
 **`mysql: command not found`**
-Terminal can't find the MySQL client. Use its full path instead of `mysql`:
+Terminal can't find the MySQL client. On a Mac, the permanent fix is in step 0. Or use the full path instead of `mysql`:
 
 - Mac: `/usr/local/mysql/bin/mysql`
 - Mac (bundled with Workbench): `/Applications/MySQLWorkbench.app/Contents/MacOS/mysql`
