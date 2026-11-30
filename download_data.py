@@ -11,9 +11,10 @@ Every time you run it, it:
     and the file paths on YOUR computer, so it works for every teammate
 
 Usage (from the project folder):
-    pip install requests
+    pip install -r requirements.txt
     python download_data.py
-Then open load_raw_data.sql in MySQL Workbench and run it.
+Then load it into MySQL (see README.md for the full steps):
+    mysql --local-infile=1 -u root -p < load_raw_data.sql
 
 Note: data/raw/ is managed by this script. Do not keep your own files in there.
 """
@@ -192,8 +193,9 @@ def write_sql(datasets):
         "-- Do not edit by hand. Rerun download_data.py to refresh the data,",
         "-- and this file gets rewritten to match.",
         "--",
-        "-- One-time Workbench setup: Edit Connection, Advanced tab, Others box,",
-        "-- add OPT_LOCAL_INFILE=1, then close and reopen the connection.",
+        "-- Run from Terminal in the project folder:",
+        "--   mysql --local-infile=1 -u root -p < load_raw_data.sql",
+        "-- The --local-infile=1 flag is required, or MySQL refuses to read the CSVs.",
         "--",
         "-- Every column is TEXT on purpose. These are raw staging tables,",
         "-- exact copies of the CSVs. Types and cleaning come later in SQL.",
@@ -306,11 +308,12 @@ def main():
 
     if datasets:
         write_sql(datasets)
-        print(
-            f"\nWrote {SQL_FILE.name}. Open it in MySQL Workbench and run it.")
+        print(f"\nWrote {SQL_FILE.name}. Next step:")
+        print("  mysql --local-infile=1 -u root -p < load_raw_data.sql")
 
     if failures:
-        print("\nThese failed and need another try (or a manual download):")
+        print("\nThese failed. Run the script again before loading into MySQL,")
+        print("otherwise those tables will be missing or out of date:")
         for f in failures:
             print(f"  - {f}")
 
