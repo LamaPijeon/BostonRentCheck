@@ -1,4 +1,4 @@
-=== 311__311_service_requests_2021.csv (30 columns) ===
+=== 311_2021.csv (30 columns) ===
   1. case_enquiry_id = 101003578963
   2. open_dt = 2021-01-01 08:44:00
   3. sla_target_dt = 2021-01-05 08:30:00
@@ -30,7 +30,7 @@
  29. geom_4326 = 0101000020E6100000229BFD9C66C651C0EAB534...
  30. source = Citizens Connect App
 
-=== 311__311_service_requests_2022.csv (30 columns) ===
+=== 311_2022.csv (30 columns) ===
   1. case_enquiry_id = 101004113306
   2. open_dt = 2022-01-01 01:06:00
   3. sla_target_dt = 2022-03-02 01:06:30
@@ -62,7 +62,7 @@
  29. geom_4326 = 0101000020E6100000221E600E35C651C081C053...
  30. source = City Worker App
 
-=== 311__311_service_requests_2023.csv (30 columns) ===
+=== 311_2023.csv (30 columns) ===
   1. case_enquiry_id = 101004616857
   2. open_dt = 2023-01-02 15:50:52.307
   3. sla_target_dt = 2023-01-04 08:30:00
@@ -94,7 +94,7 @@
  29. geom_4326 = 0101000020E6100000FD0D6DC53BC651C0FC30C6...
  30. source = Employee Generated
 
-=== 311__311_service_requests_2024.csv (30 columns) ===
+=== 311_2024.csv (30 columns) ===
   1. case_enquiry_id = 101005236041
   2. open_dt = 2024-01-04 10:43:17.097
   3. sla_target_dt = 
@@ -126,7 +126,7 @@
  29. geom_4326 = 0101000020E6100000FD0D6DC53BC651C0FC30C6...
  30. source = Citizens Connect App
 
-=== 311__311_service_requests_2025.csv (30 columns) ===
+=== 311_2025.csv (30 columns) ===
   1. case_enquiry_id = 101005839033
   2. open_dt = 2025-01-02 09:50:33.593
   3. sla_target_dt = 2025-01-03 09:50:49
@@ -158,39 +158,65 @@
  29. geom_4326 = 0101000020E6100000C8E0DD0C37C651C057A987...
  30. source = Citizens Connect App
 
-=== 311__311_service_requests_2026.csv (30 columns) ===
-  1. case_enquiry_id = 101006630451
-  2. open_dt = 2026-05-02 09:16:00
+=== 311_2026.csv (30 columns) ===
+  1. case_enquiry_id = 101006630960
+  2. open_dt = 2026-05-02 19:38:43.303
   3. sla_target_dt = 2026-05-05 08:30:00
   4. closed_dt = 
   5. on_time = OVERDUE
   6. case_status = Open
   7. closure_reason = 
-  8. case_title = Request for Pothole Repair
-  9. subject = Public Works Department
- 10. reason = Highway Maintenance
- 11. type = Request for Pothole Repair
- 12. queue = PWDx_Roadway Repair
- 13. department = PWDx
+  8. case_title = Parking Enforcement
+  9. subject = Transportation - Traffic Division
+ 10. reason = Enforcement & Abandoned Vehicles
+ 11. type = Parking Enforcement
+ 12. queue = BTDT_Parking Enforcement
+ 13. department = BTDT
  14. submitted_photo = 
  15. closed_photo = 
- 16. location = INTERSECTION of Dartmouth St &amp; Saint...
- 17. fire_district = 4
- 18. pwd_district = 1C
- 19. city_council_district = 2
- 20. police_district = D4
- 21. neighborhood = Back Bay
- 22. neighborhood_services_district = 6
- 23. ward = 4
- 24. precinct = 0402
- 25. location_street_name = INTERSECTION Dartmouth St &amp; Saint Ja...
- 26. location_zipcode = 
- 27. latitude = 42.349282735028766
- 28. longitude = -71.07689903976372
- 29. geom_4326 = 0101000020E61000004138F3E9EBC451C0C400F2...
- 30. source = Employee Generated
+ 16. location = 1295-1297 Commonwealth Ave  Allston  MA ...
+ 17. fire_district = 11
+ 18. pwd_district = 04
+ 19. city_council_district = 9
+ 20. police_district = D14
+ 21. neighborhood = Allston / Brighton
+ 22. neighborhood_services_district = 15
+ 23. ward = Ward 21
+ 24. precinct = 2107
+ 25. location_street_name = 1295-1297 Commonwealth Ave
+ 26. location_zipcode = 02134
+ 27. latitude = 42.34928300010078
+ 28. longitude = -71.13400000088257
+ 29. geom_4326 = 0101000020E6100000185DBD7493C851C0A63D2B...
+ 30. source = Citizens Connect App
 
-=== fy2026-property-assessment-data_rev.csv (67 columns) ===
+=== permits.csv (24 columns) ===
+  1. permitnumber = A1000569
+  2. worktype = INTEXT
+  3. permittypedescr = Amendment to a Long Form
+  4. description = Interior/Exterior Work
+  5. comments = This work is to Amend Permit ALT347244. ...
+  6. applicant = Patrick Sharkey
+  7. declared_valuation = $36,500.00
+  8. total_fees = $390.00
+  9. issued_date = 2021-01-28 16:29:26+00
+ 10. expiration_date = 2021-07-28 04:00:00+00
+ 11. status = Closed
+ 12. occupancytype = Mixed
+ 13. sq_feet = 0
+ 14. address = 181-183 State ST
+ 15. city = Boston
+ 16. state = MA
+ 17. zip = 02109
+ 18. ward = 03
+ 19. property_id = 130392
+ 20. parcel_id = 0303807000
+ 21. gpsy = 2956234.6530768126
+ 22. gpsx = 777000.4679102153
+ 23. y_latitude = 42.35919000001041
+ 24. x_longitude = -71.05292400062602
+
+=== property_assessment.csv (67 columns) ===
   1. PID = 0100001000
   2. CM_ID = 
   3. GIS_ID = 0100001000
@@ -259,7 +285,7 @@
  66. PROP_VIEW = A - Average
  67. CORNER_UNIT = 
 
-=== live_street_address_management_sam_addresses.csv (32 columns) ===
+=== sam_addresses.csv (32 columns) ===
   1. ﻿SAM_ADDRESS_ID = 1
   2. BUILDING_ID = 100778
   3. RELATIONSHIP_TYPE = 1
@@ -293,91 +319,7 @@
  31. POINT_X = -71.125035941999954
  32. POINT_Y = 42.250617902000045
 
-=== permits__approved_building_permits.csv (24 columns) ===
-  1. permitnumber = A1000569
-  2. worktype = INTEXT
-  3. permittypedescr = Amendment to a Long Form
-  4. description = Interior/Exterior Work
-  5. comments = This work is to Amend Permit ALT347244. ...
-  6. applicant = Patrick Sharkey
-  7. declared_valuation = $36,500.00
-  8. total_fees = $390.00
-  9. issued_date = 2021-01-28 16:29:26+00
- 10. expiration_date = 2021-07-28 04:00:00+00
- 11. status = Closed
- 12. occupancytype = Mixed
- 13. sq_feet = 0
- 14. address = 181-183 State ST
- 15. city = Boston
- 16. state = MA
- 17. zip = 02109
- 18. ward = 03
- 19. property_id = 130392
- 20. parcel_id = 0303807000
- 21. gpsy = 2956234.6530768126
- 22. gpsx = 777000.4679102153
- 23. y_latitude = 42.35919000001041
- 24. x_longitude = -71.05292400062602
-
-=== property_assessment__property_assessment_2015.csv (56 columns) ===
-  1. PID = 1302299000_
-  2. CM_ID = 
-  3. ST_NUM = 199
-  4. ST_NAME = SAVIN HILL
-  5. ST_NAME_SUF = AV
-  6. UNIT_NUM = 
-  7. ZIPCODE = 02125_
-  8. full_address = 199   SAVIN HILL AV 
-  9. PTYPE = 105
- 10. LU = R3
- 11. OWN_OCC = Y
- 12. OWNER = CLAIRE M CRONIN BE
- 13. OWNER_MAIL_ADDRESS = 199 SAVIN HILL AVE
- 14. OWNER_MAIL_CS = DORCHESTER MA
- 15. OWNER_MAIL_ZIPCODE = 02125_
- 16. AV_LAND = 235000
- 17. AV_BLDG = 344400
- 18. AV_TOTAL = 579400
- 19. GROSS_TAX = 7016
- 20. LAND_SF = 12744
- 21. YR_BUILT = 1900
- 22. YR_REMOD = 0
- 23. GROSS_AREA = 4454
- 24. LIVING_AREA = 3562
- 25. NUM_FLOORS = 2
- 26. STRUCTURE_CLASS = R
- 27. R_BLDG_STYL = CV
- 28. R_ROOF_TYP = H
- 29. R_EXT_FIN = M
- 30. R_TOTAL_RMS = 11
- 31. R_BDRMS = 5
- 32. R_FULL_BTH = 3
- 33. R_HALF_BTH = 0
- 34. R_KITCH = 3
- 35. R_HEAT_TYP = W
- 36. R_AC = N
- 37. R_FPLACE = 0
- 38. S_NUM_BLDG = 
- 39. S_BLDG_STYL = 
- 40. S_UNIT_RES = 
- 41. S_UNIT_COM = 
- 42. S_UNIT_RC = 
- 43. S_EXT_FIN = 
- 44. U_BASE_FLOOR = 
- 45. U_NUM_PARK = 
- 46. U_CORNER = 
- 47. U_ORIENT = 
- 48. U_TOT_RMS = 
- 49. U_BDRMS = 
- 50. U_FULL_BTH = 
- 51. U_HALF_BTH = 
- 52. U_KIT_TYPE = 
- 53. U_HEAT_TYP = 
- 54. U_AC = 
- 55. U_FPLACE = 
- 56. Location = (42.308250000| -71.049200000)
-
-=== violations__building_and_property_violations.csv (24 columns) ===
+=== violations.csv (24 columns) ===
   1. case_no = V91983
   2. ap_case_defn_key = 1013
   3. status_dttm = 
