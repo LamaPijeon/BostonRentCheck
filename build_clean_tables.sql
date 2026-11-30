@@ -2,8 +2,9 @@
 -- BostonRentCheck: build the clean tables from the raw ones
 --
 -- Run from Terminal in the project folder, after load_raw_data.sql:
---   mysql -u root -p boston_rent < build_clean_tables.sql
+--   mysql --unbuffered -u root -p boston_rent < build_clean_tables.sql
 --
+-- It prints a progress line with the time at the start of each step.
 -- Safe to rerun. It drops and rebuilds everything except the raw_ tables.
 -- =====================================================================
 
@@ -16,6 +17,8 @@ SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 -- instead of stopping the whole script
 SET SESSION sql_mode = '';
 
+
+SELECT CONCAT(NOW(), '  Step 1 of 10: helper functions') AS progress;
 
 -- =====================================================================
 -- 1. Helper functions
@@ -60,6 +63,8 @@ END$$
 
 DELIMITER ;
 
+
+SELECT CONCAT(NOW(), '  Step 2 of 10: creating tables') AS progress;
 
 -- =====================================================================
 -- 2. Create the tables
@@ -173,6 +178,8 @@ CREATE TABLE building_flag (
 );
 
 
+SELECT CONCAT(NOW(), '  Step 3 of 10: owners and parcels') AS progress;
+
 -- =====================================================================
 -- 3. Owners and parcels (from property assessment)
 -- The mailing key is the cleaned mailing address plus ZIP.
@@ -206,6 +213,8 @@ LEFT JOIN owner o
  AND o.mailing_key = CONCAT_WS(' ', clean_street(r.mail_street_address), clean_zip(r.mail_zip_code));
 
 
+SELECT CONCAT(NOW(), '  Step 4 of 10: addresses') AS progress;
+
 -- =====================================================================
 -- 4. Addresses (from SAM), linked to parcels by parcel ID
 -- num_from and num_to hold a range, so 6-10 A St covers 6 through 10
@@ -226,6 +235,8 @@ SELECT
 FROM raw_sam_addresses s
 LEFT JOIN parcel p ON p.pid = s.parcel_id;
 
+
+SELECT CONCAT(NOW(), '  Step 5 of 10: complaint categories') AS progress;
 
 -- =====================================================================
 -- 5. Complaint categories (sorted by keywords in the 311 type)
@@ -249,6 +260,8 @@ SELECT DISTINCT
 FROM raw_311;
 
 
+SELECT CONCAT(NOW(), '  Step 6 of 10: violations') AS progress;
+
 -- =====================================================================
 -- 6. Violations: the city already gives each one a SAM address ID
 -- =====================================================================
@@ -264,6 +277,8 @@ SELECT
 FROM raw_violations v
 LEFT JOIN address a ON a.sam_address_id = v.sam_id;
 
+
+SELECT CONCAT(NOW(), '  Step 7 of 10: permits') AS progress;
 
 -- =====================================================================
 -- 7. Permits: the city already gives each one a parcel ID
@@ -281,6 +296,8 @@ SELECT
 FROM raw_permits r
 LEFT JOIN parcel p ON p.pid = r.parcel_id;
 
+
+SELECT CONCAT(NOW(), '  Step 8 of 10: loading 311 (slow, about 1.6 million rows)') AS progress;
 
 -- =====================================================================
 -- 8. 311 requests: no address ID, so we match by street, ZIP, and number
@@ -305,6 +322,8 @@ SELECT
   to_number(longitude)
 FROM raw_311;
 
+SELECT CONCAT(NOW(), '  Step 9 of 10: matching 311 to addresses (slow)') AS progress;
+
 UPDATE service_request sr
 JOIN address a
   ON a.street = sr.street
@@ -313,6 +332,8 @@ JOIN address a
 SET sr.sam_address_id = a.sam_address_id
 WHERE a.unit IS NULL;
 
+
+SELECT CONCAT(NOW(), '  Step 10 of 10: flags, landlord view, and report') AS progress;
 
 -- =====================================================================
 -- 9. Building flags
@@ -369,3 +390,5 @@ UNION ALL
 SELECT 'permits matched to a parcel', ROUND(100 * AVG(pid IS NOT NULL), 1) FROM permit
 UNION ALL
 SELECT '311 matched to an address', ROUND(100 * AVG(sam_address_id IS NOT NULL), 1) FROM service_request;
+
+SELECT CONCAT(NOW(), '  Done') AS progress;

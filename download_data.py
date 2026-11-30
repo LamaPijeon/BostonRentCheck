@@ -18,8 +18,7 @@ API = "https://data.boston.gov/api/3/action/package_show?id="
 
 def csv_files(dataset_id):
     """Ask the city's data portal for a dataset and return its CSV files."""
-    resources = requests.get(
-        API + dataset_id, timeout=30).json()["result"]["resources"]
+    resources = requests.get(API + dataset_id, timeout=30).json()["result"]["resources"]
     return [r for r in resources
             if "csv" in (r["format"] or "").lower() or (r["url"] or "").lower().endswith(".csv")]
 
@@ -47,23 +46,19 @@ shutil.rmtree(RAW, ignore_errors=True)
 RAW.mkdir(parents=True)
 
 # Datasets that are a single CSV
-download(csv_files("building-and-property-violations1")
-         [0]["url"], RAW / "violations.csv")
+download(csv_files("building-and-property-violations1")[0]["url"], RAW / "violations.csv")
 download(csv_files("approved-building-permits")[0]["url"], RAW / "permits.csv")
-download(csv_files("fc9562ca-02df-40bf-b4db-a36effb52ccc")
-         [0]["url"], RAW / "sam_addresses.csv")
+download(csv_files("fc9562ca-02df-40bf-b4db-a36effb52ccc")[0]["url"], RAW / "sam_addresses.csv")
 
 # Property assessment has one CSV per year, we only want the newest
 newest = max(csv_files("property-assessment"), key=year)
-download(newest["url"], RAW / "property_assessment.csv",
-         f"property assessment {year(newest)}")
+download(newest["url"], RAW / "property_assessment.csv", f"property assessment {year(newest)}")
 if year(newest) < date.today().year - 1:
     print("  WARNING: that looks old. Check the property assessment page on data.boston.gov")
 
 # 311 has one CSV per year. Combine the last 6 years into one file.
 first_year = date.today().year - 5
-recent = sorted((r for r in csv_files("311-service-requests")
-                if year(r) >= first_year), key=year)
+recent = sorted((r for r in csv_files("311-service-requests") if year(r) >= first_year), key=year)
 one_year = RAW / "311_one_year.csv"
 
 with open(RAW / "311.csv", "wb") as combined:

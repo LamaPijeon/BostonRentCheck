@@ -47,18 +47,26 @@ This creates the `boston_rent` database with one `raw_` table per CSV.
 **3. Build the clean tables**
 
 ```
-mysql -u root -p boston_rent < build_clean_tables.sql
+mysql --unbuffered -u root -p boston_rent < build_clean_tables.sql
 ```
 
-This takes several minutes because of the 311 data. Terminal will look frozen until it's done. At the end it prints how much of the data got matched. Expect roughly 95% of violations, 98% of permits, and 75% of 311 requests (most of the rest are street intersections, which have no building).
+This takes several minutes because of the 311 data. It prints a progress line with the time as each of its 10 steps starts, so you can see it's still working. Steps 8 and 9 (the 311 data) are the slow ones. `--unbuffered` makes those lines show up right away. At the end it prints how much of the data got matched. Expect roughly 95% of violations, 98% of permits, and 75% of 311 requests (most of the rest are street intersections, which have no building).
 
-**4. Check it worked**
+**4. Put the tables in third normal form**
+
+```
+mysql -u root -p boston_rent < normalize_3nf.sql
+```
+
+This removes a few columns that were stored twice (like a violation's parcel, which you can get through its address), and splits violations into cases. It's quick. Run it once after every build.
+
+**5. Check it worked**
 
 ```
 mysql -u root -p boston_rent < check_build.sql
 ```
 
-To refresh the data later, run steps 1 through 3 again.
+To refresh the data later, run steps 1 through 4 again.
 
 ## Why Terminal and not Workbench?
 
@@ -69,11 +77,12 @@ Workbench stops any query after 30 seconds by default, and the 311 steps take lo
 | Table | What it holds |
 |---|---|
 | `owner_group` | Owners that share a mailing address, to catch one landlord using several LLCs |
-| `owner` | Each owner name and their mailing address |
+| `owner` | Each owner name, linked to its owner group (which holds the mailing address) |
 | `parcel` | Each property and who owns it |
 | `address` | Every official city address. The other tables connect through this one |
 | `complaint_category` | Sorts 311 complaint types into heat, pests, water, trash, and so on |
-| `violation` | Code violations, linked to addresses and parcels |
+| `violation_case` | One row per violation case, with its address, status, and status date |
+| `violation` | Each individual code violation (its description), linked to its case |
 | `service_request` | 311 complaints, linked to addresses |
 | `permit` | Building permits, linked to parcels |
 | `building_flag` | Warnings like 3+ heat complaints in 2 years, or open violations |
@@ -85,4 +94,6 @@ Workbench stops any query after 30 seconds by default, and the 311 steps take lo
 - **`mysql: command not found`**: see step 0. On Windows, use the full path: `"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"`.
 - **Error 2068 or 3948 (LOAD DATA LOCAL INFILE)**: you left out `--local-infile=1` in step 2.
 - **"File not found" or "Errcode: 2" on a CSV**: you're not in the project folder, or step 1 didn't finish.
-- **Error 1146 (table doesn't exist)**: a step was skipped. Run steps 2 and 3 in order.
+- **Error 1146 (table doesn't exist)**: a step was skipped. Run steps 2, 3, and 4 in order.
+- **`Can't DROP` errors in step 4**: the database was already normalized. If you ran an older version of `normalize_3nf.sql`, rerun it with `mysql --force -u root -p boston_rent < normalize_3nf.sql` so the new steps still run.
+- **`Unknown column` for `pid`, `mailing_key`, `sam_address_id`, `status`, or `status_date`**: those columns are moved in step 4. Get them with a join instead. A violation's address, status, and status date are in `violation_case`, its parcel is `address.pid`, and an owner's mailing key is `owner_group.mailing_key`.
