@@ -426,3 +426,15 @@ FodyWeavers.xsd
 #*.lscache
 
 *.csv
+# Downloaded data (everyone downloads their own with download_data.py)
+data/
+
+# Generated per computer, contains your own file paths
+load_raw_data.sql
+
+# Python and OS clutter
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
