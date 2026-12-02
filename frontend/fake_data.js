@@ -54,3 +54,15 @@ const FAKE_LANDLORD = {
     }
   ]
 };
+
+// Buildings in the current map view, for GET /api/map
+const FAKE_MAP = {
+  buildings: [
+    { pid: "0000000000", address: "124 Commonwealth Ave", lat: 42.3512, lon: -71.0813, violations: 2, flags: 2 },
+    { pid: "0000000001", address: "15 Sample St", lat: 42.3498, lon: -71.0790, violations: 3, flags: 1 },
+    { pid: "0000000002", address: "200 Example Ave", lat: 42.3521, lon: -71.0841, violations: 1, flags: 0 },
+    { pid: "0000000003", address: "9 Placeholder Pl", lat: 42.3489, lon: -71.0832, violations: 0, flags: 0 },
+    { pid: "0000000004", address: "41 Demo St", lat: 42.3507, lon: -71.0770, violations: 0, flags: 0 },
+    { pid: "0000000005", address: "77 Mock Ave", lat: 42.3530, lon: -71.0795, violations: 4, flags: 0 }
+  ]
+};

@@ -1,0 +1,57 @@
+# BostonRentCheck
+
+A lookup tool for Boston renters, built on the city's open data (Analyze Boston) in MySQL. Users search an address or a landlord and see violations, permits, 311 complaints, and warnings.
+
+## How the data pipeline runs
+
+Always run SQL from Terminal with the mysql client, never MySQL Workbench (Workbench times out after 30 seconds and handles relative file paths differently).
+
+1. `python download_data.py` downloads 5 CSVs into `data/raw/`
+2. `mysql --local-infile=1 -u root -p < load_raw_data.sql` loads them into raw\_ tables (all TEXT)
+3. `mysql -u root -p boston_rent < build_clean_tables.sql` builds the clean tables (slow, about 1.6M 311 rows)
+4. `mysql -u root -p boston_rent < normalize_3nf.sql` puts the tables in 3NF
+5. `mysql -u root -p boston_rent < check_build.sql` checks counts and match rates
+6. `mysql -u root -p boston_rent < add_indexes.sql` adds the indexes the backend needs
+
+On this Mac, mysql lives at `/usr/local/mysql/bin/mysql`.
+
+## Database (boston_rent), after normalize_3nf.sql
+
+- owner_group (owner_group_id, mailing_key)
+- owner (owner_id, owner_group_id, owner_name)
+- parcel (pid, owner_id, address_text, zip, land_use, year_built, total_value)
+- address (sam_address_id, pid, full_address, street, num_from, num_to, unit, zip, lat, lon)
+- complaint_category (type, category)
+- violation_case (case_no, sam_address_id, status, status_date)
+- violation (violation_id, case_no, description)
+- service_request (case_id, type, status, opened, closed, address_text, lat, lon, sam_address_id)
+- permit (permit_id, permit_number, pid, work_type, description, valuation, issued_date, status)
+- building_flag (flag_id, pid, flag_type, occurrences, last_seen)
+- view v_owner_portfolio
+
+Joins: a violation reaches its address through violation_case, and its parcel through address.pid. An owner's mailing address is in owner_group. Keep everything in 3NF: do not add columns that can be reached with a join.
+
+SQL helper functions from the build: clean_street(), clean_zip(), to_number().
+
+## Frontend
+
+Plain HTML, CSS, and JavaScript in `frontend/`, no framework and no build step. The home screen is a map. `fake_data.js` holds sample data in the exact JSON shape the backend must return. Opening index.html as a file uses the fake data, opening it through the backend uses real data.
+
+## Backend
+
+A small Flask app in `backend/app.py` that also serves the frontend at http://localhost:5001. Each teammate runs it against their own local MySQL, with their login in `backend/config.py` (gitignored, copied from `config.example.py`).
+
+- `GET /api/address?q=...` returns one building (like FAKE_ADDRESS)
+- `GET /api/landlord?q=...` returns matching owner groups (like FAKE_LANDLORD)
+- `GET /api/map?south=&west=&north=&east=` returns buildings in view (like FAKE_MAP)
+
+Every query lives in its own file in `database/queries/`. Keep the logic in SQL and the Python thin. Query files use pymysql parameters, so a literal percent sign is written %%.
+
+## Style
+
+- Keep code simple and short. No frameworks, no extra layers, no clever abstractions.
+- Comments in plain English. In SQL comments, avoid apostrophes and quote marks.
+- Explain changes in a casual, direct style with no em dashes.
+- When changing a file, give the full updated file.
+
+do y

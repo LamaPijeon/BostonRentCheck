@@ -30,9 +30,13 @@ source ~/.zshrc
 **1. Download the data**
 
 ```
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 python download_data.py
 ```
+
+The first two lines make a private Python setup for this project (Mac Python often refuses a plain `pip install`). Run `source .venv/bin/activate` again in every new Terminal window before using `python`.
 
 This puts five CSVs in `data/raw/`: property assessment (newest year), building violations, building permits, SAM addresses (the city's official address list), and 311 requests (last 6 years, combined into one file). It deletes any old data first. If it crashes partway, just run it again.
 
@@ -66,7 +70,58 @@ This removes a few columns that were stored twice (like a violation's parcel, wh
 mysql -u root -p boston_rent < check_build.sql
 ```
 
-To refresh the data later, run steps 1 through 4 again.
+To refresh the data later, run steps 1 through 6 again.
+
+**6. Add the indexes the website needs**
+
+```
+mysql -u root -p boston_rent < add_indexes.sql
+```
+
+Quick. Without it the map and address search get slow.
+
+## Running the website
+
+Each of us runs the backend against our own MySQL. Do this once:
+
+```
+cd backend
+cp config.example.py config.py
+```
+
+The website should not log in as root. Make a read only MySQL user for it (pick your own password, and type this at the `mysql -u root -p` prompt instead of saving it in a file):
+
+```sql
+CREATE USER 'rentcheck'@'localhost' IDENTIFIED BY 'pick-a-long-password';
+GRANT SELECT, EXECUTE ON boston_rent.* TO 'rentcheck'@'localhost';
+```
+
+`SELECT` lets it read the tables and `EXECUTE` lets it use `clean_street()`. It can't change or delete anything, and it only works from your own computer.
+
+Then open `backend/config.py`, put in that password, and lock the file:
+
+```
+chmod 600 config.py
+```
+
+`config.py` is gitignored, so nobody's password gets committed. Never put a password in any other file, in a commit, or in the group chat.
+
+To start it (from the `backend` folder):
+
+```
+source ../.venv/bin/activate
+python app.py
+```
+
+Open http://localhost:5001. Stop it with Ctrl+C. It reloads by itself when you save a file.
+
+The SQL behind each endpoint lives in `database/queries/`, one file per query. `app.py` just runs them and returns JSON.
+
+- `GET /api/address?q=124 Commonwealth Ave` returns one building
+- `GET /api/landlord?q=example properties` returns matching owner groups
+- `GET /api/map?south=&west=&north=&east=` returns the buildings in the map view
+
+If you open `frontend/index.html` straight from the folder instead, it shows the made-up sample data in `frontend/fake_data.js`. Those samples are the exact JSON shape each endpoint has to return.
 
 ## Why Terminal and not Workbench?
 
@@ -94,6 +149,10 @@ Workbench stops any query after 30 seconds by default, and the 311 steps take lo
 - **`mysql: command not found`**: see step 0. On Windows, use the full path: `"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"`.
 - **Error 2068 or 3948 (LOAD DATA LOCAL INFILE)**: you left out `--local-infile=1` in step 2.
 - **"File not found" or "Errcode: 2" on a CSV**: you're not in the project folder, or step 1 didn't finish.
+- **`Access denied for user root` when starting the backend**: the password in `backend/config.py` is wrong.
+- **`No module named flask` or `pymysql`**: you forgot `source .venv/bin/activate` in this Terminal window.
+- **Page says error -102 or connection refused**: the backend is not running, or it crashed. Look at the Terminal where you ran `python app.py`.
+- **Access to localhost was denied**: you went to port 5000, which macOS AirPlay uses. Use http://localhost:5001.
 - **Error 1146 (table doesn't exist)**: a step was skipped. Run steps 2, 3, and 4 in order.
 - **`Can't DROP` errors in step 4**: the database was already normalized. If you ran an older version of `normalize_3nf.sql`, rerun it with `mysql --force -u root -p boston_rent < normalize_3nf.sql` so the new steps still run.
 - **`Unknown column` for `pid`, `mailing_key`, `sam_address_id`, `status`, or `status_date`**: those columns are moved in step 4. Get them with a join instead. A violation's address, status, and status date are in `violation_case`, its parcel is `address.pid`, and an owner's mailing key is `owner_group.mailing_key`.

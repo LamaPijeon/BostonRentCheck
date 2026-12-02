@@ -25,8 +25,15 @@
 
     <p id="message"></p>
 
-    <div id="results"></div>
     <div id="map"></div>
+    <div id="legend">
+      <span><i class="dot red"></i> Has warnings</span>
+      <span><i class="dot orange"></i> Has violations</span>
+      <span><i class="dot green"></i> Clean record</span>
+      <span id="map-status"></span>
+    </div>
+
+    <div id="results"></div>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

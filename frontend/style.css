@@ -81,9 +81,33 @@ th, td {
 }
 
 #map {
-  height: 400px;
-  display: none;
+  height: 500px;
+  border: 1px solid #ddd;
 }
+
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 14px;
+  margin: 8px 0 20px;
+}
+
+#map-status {
+  color: #666;
+  margin-left: auto;
+}
+
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.red { background: #d44; }
+.orange { background: #e90; }
+.green { background: #3a3; }
 
 @media (max-width: 600px) {
   header {
@@ -91,5 +115,11 @@ th, td {
   }
   form {
     flex-direction: column;
+  }
+  #map {
+    height: 380px;
+  }
+  #map-status {
+    margin-left: 0;
   }
 }

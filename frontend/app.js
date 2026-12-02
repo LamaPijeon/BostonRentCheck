@@ -1,16 +1,19 @@
-// Set to false once the backend is running
-const USE_FAKE_DATA = true;
-const API_URL = "http://localhost:5000/api";
+// Opening index.html straight from the folder shows sample data.
+// Going through the backend at http://localhost:5001 shows real data.
+const USE_FAKE_DATA = location.protocol === "file:";
+const API_URL = "/api";
+
+// Buildings only load when zoomed in this far, so each query stays small
+const MIN_ZOOM = 16;
 
 const form = document.getElementById("search-form");
 const searchType = document.getElementById("search-type");
 const searchBox = document.getElementById("search-box");
 const message = document.getElementById("message");
 const results = document.getElementById("results");
-const mapDiv = document.getElementById("map");
+const mapStatus = document.getElementById("map-status");
 
-let map = null;
-let markers = null;
+const COLORS = { red: "#d44", orange: "#e90", green: "#3a3" };
 
 const FLAG_TEXT = {
   repeat_heat: "3 or more heat complaints in the last 2 years",
@@ -19,23 +22,72 @@ const FLAG_TEXT = {
   open_violations: "Open code violations"
 };
 
+// The map is the home screen. It starts on Back Bay.
+const map = L.map("map").setView([42.3505, -71.0810], 16);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "&copy; OpenStreetMap contributors"
+}).addTo(map);
+
+const buildingLayer = L.layerGroup().addTo(map); // dots for every building in view
+const detailLayer = L.layerGroup().addTo(map);   // the picked building and its 311 calls
+
+map.on("moveend", loadBuildings);
+loadBuildings();
+
 // Change the example text when switching between address and landlord
 searchType.addEventListener("change", () => {
   searchBox.placeholder = searchType.value === "address" ? "124 Commonwealth Ave" : "Owner or LLC name";
 });
 
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", (event) => {
   event.preventDefault();
   search(searchType.value, searchBox.value.trim());
 });
 
+// Loads the buildings inside the part of the map you are looking at
+async function loadBuildings() {
+  if (map.getZoom() < MIN_ZOOM) {
+    buildingLayer.clearLayers();
+    mapStatus.textContent = "Zoom in to see buildings.";
+    return;
+  }
+
+  const b = map.getBounds();
+  const query = `south=${b.getSouth()}&west=${b.getWest()}&north=${b.getNorth()}&east=${b.getEast()}`;
+
+  try {
+    const data = USE_FAKE_DATA ? FAKE_MAP : await getJson(`${API_URL}/map?${query}`);
+    buildingLayer.clearLayers();
+
+    for (const bldg of data.buildings) {
+      const color = bldg.flags > 0 ? "red" : bldg.violations > 0 ? "orange" : "green";
+      L.circleMarker([bldg.lat, bldg.lon], {
+        radius: 7, color: COLORS[color], fillColor: COLORS[color], fillOpacity: 0.7
+      })
+        .addTo(buildingLayer)
+        .bindTooltip(`${esc(bldg.address)}<br>${bldg.violations} violations, ${bldg.flags} warnings`)
+        .on("click", () => {
+          searchType.value = "address";
+          searchBox.value = bldg.address;
+          search("address", bldg.address);
+        });
+    }
+    mapStatus.textContent = `${data.buildings.length} buildings in view`;
+  } catch (error) {
+    mapStatus.textContent = "Could not load buildings. Check that the backend is running.";
+  }
+}
+
 async function search(type, query) {
   message.textContent = USE_FAKE_DATA ? "Showing sample data, not real records." : "";
   results.innerHTML = "";
-  mapDiv.style.display = "none";
+  detailLayer.clearLayers();
 
   try {
-    const data = await getData(type, query);
+    const data = USE_FAKE_DATA
+      ? (type === "address" ? FAKE_ADDRESS : FAKE_LANDLORD)
+      : await getJson(`${API_URL}/${type}?q=${encodeURIComponent(query)}`);
+
     if (type === "address") {
       showAddress(data);
     } else {
@@ -46,11 +98,8 @@ async function search(type, query) {
   }
 }
 
-async function getData(type, query) {
-  if (USE_FAKE_DATA) {
-    return type === "address" ? FAKE_ADDRESS : FAKE_LANDLORD;
-  }
-  const response = await fetch(`${API_URL}/${type}?q=${encodeURIComponent(query)}`);
+async function getJson(url) {
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error("server returned " + response.status);
   }
@@ -101,7 +150,16 @@ function showAddress(data) {
     search("landlord", p.owner_name);
   });
 
-  showMap(data);
+  // Move the map to the building and show the 311 calls around it
+  map.setView([data.lat, data.lon], 17);
+  L.marker([data.lat, data.lon]).addTo(detailLayer).bindPopup(esc(data.address)).openPopup();
+  for (const r of data.requests) {
+    L.circleMarker([r.lat, r.lon], { radius: 4, color: "#55a" })
+      .addTo(detailLayer)
+      .bindPopup(`311: ${esc(r.type)}<br>${esc(r.opened)}`);
+  }
+
+  results.scrollIntoView({ behavior: "smooth" });
 }
 
 function showLandlord(data) {
@@ -120,30 +178,6 @@ function showLandlord(data) {
         g.buildings.map(b => [b.address_text, b.violations, b.flagged ? "Yes" : "No"]))}`);
   }
   results.innerHTML = html;
-}
-
-function showMap(data) {
-  mapDiv.style.display = "block";
-
-  // Create the map the first time, then reuse it
-  if (!map) {
-    map = L.map("map");
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
-    markers = L.layerGroup().addTo(map);
-  }
-  map.invalidateSize();
-  markers.clearLayers();
-
-  map.setView([data.lat, data.lon], 17);
-  L.marker([data.lat, data.lon]).addTo(markers).bindPopup(esc(data.address));
-
-  for (const r of data.requests) {
-    L.circleMarker([r.lat, r.lon], { radius: 6, color: "#d44" })
-      .addTo(markers)
-      .bindPopup(`${esc(r.type)}<br>${esc(r.opened)}`);
-  }
 }
 
 // Small helpers for building HTML

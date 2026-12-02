@@ -1,3 +1,5 @@
 data/
 __pycache__/
 .DS_Store
+backend/config.py
+.venv/
