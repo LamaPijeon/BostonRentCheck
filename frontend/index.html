@@ -25,15 +25,26 @@
 
     <p id="message"></p>
 
-    <div id="map"></div>
-    <div id="legend">
-      <span><i class="dot red"></i> Has warnings</span>
-      <span><i class="dot orange"></i> Has violations</span>
-      <span><i class="dot green"></i> Clean record</span>
-      <span id="map-status"></span>
-    </div>
+    <div id="layout">
+      <div id="map-col">
+        <div id="map"></div>
+        <div id="legend">
+          <span><i class="dot red"></i> Has warnings</span>
+          <span><i class="dot orange"></i> Has violations</span>
+          <span><i class="dot green"></i> Clean record</span>
+          <span id="map-status"></span>
+        </div>
+      </div>
 
-    <div id="results"></div>
+      <aside id="side">
+        <div id="side-list">
+          <h2>Worst buildings in view</h2>
+          <p class="hint">Move the map to update this list. Click a building to see its full record.</p>
+          <ol id="worst-list"></ol>
+        </div>
+        <div id="results" hidden></div>
+      </aside>
+    </div>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>

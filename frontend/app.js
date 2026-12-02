@@ -11,6 +11,8 @@ const searchType = document.getElementById("search-type");
 const searchBox = document.getElementById("search-box");
 const message = document.getElementById("message");
 const results = document.getElementById("results");
+const sideList = document.getElementById("side-list");
+const worstList = document.getElementById("worst-list");
 const mapStatus = document.getElementById("map-status");
 
 const COLORS = { red: "#d44", orange: "#e90", green: "#3a3" };
@@ -44,10 +46,12 @@ form.addEventListener("submit", (event) => {
   search(searchType.value, searchBox.value.trim());
 });
 
-// Loads the buildings inside the part of the map you are looking at
+// Loads the buildings inside the part of the map you are looking at.
+// The backend sends them worst first, so the side list is just the top 10.
 async function loadBuildings() {
   if (map.getZoom() < MIN_ZOOM) {
     buildingLayer.clearLayers();
+    worstList.innerHTML = "";
     mapStatus.textContent = "Zoom in to see buildings.";
     return;
   }
@@ -66,21 +70,40 @@ async function loadBuildings() {
       })
         .addTo(buildingLayer)
         .bindTooltip(`${esc(bldg.address)}<br>${bldg.violations} violations, ${bldg.flags} warnings`)
-        .on("click", () => {
-          searchType.value = "address";
-          searchBox.value = bldg.address;
-          search("address", bldg.address);
-        });
+        .on("click", () => pickBuilding(bldg.address));
     }
+
+    const worst = data.buildings.filter(x => x.flags > 0 || x.violations > 0).slice(0, 10);
+    worstList.innerHTML = worst.length === 0
+      ? "<p>No problems on record here.</p>"
+      : worst.map(x => `
+          <li data-address="${esc(x.address)}">
+            <span class="name">${esc(x.address)}</span>
+            <span class="counts">${x.violations} violations, ${x.flags} warnings</span>
+          </li>`).join("");
+
     mapStatus.textContent = `${data.buildings.length} buildings in view`;
   } catch (error) {
     mapStatus.textContent = "Could not load buildings. Check that the backend is running.";
   }
 }
 
+// Clicking a building in the side list opens it
+worstList.addEventListener("click", (event) => {
+  const li = event.target.closest("li");
+  if (li) {
+    pickBuilding(li.dataset.address);
+  }
+});
+
+function pickBuilding(address) {
+  searchType.value = "address";
+  searchBox.value = address;
+  search("address", address);
+}
+
 async function search(type, query) {
   message.textContent = USE_FAKE_DATA ? "Showing sample data, not real records." : "";
-  results.innerHTML = "";
   detailLayer.clearLayers();
 
   try {
@@ -104,6 +127,21 @@ async function getJson(url) {
     throw new Error("server returned " + response.status);
   }
   return response.json();
+}
+
+// Puts search results in the side panel, with a link back to the list
+function showResults(html) {
+  results.innerHTML = `<a href="#" class="back" id="back-link">&larr; Back to buildings in view</a>` + html;
+  results.hidden = false;
+  sideList.hidden = true;
+  document.getElementById("side").scrollTop = 0;
+
+  document.getElementById("back-link").addEventListener("click", (event) => {
+    event.preventDefault();
+    results.hidden = true;
+    sideList.hidden = false;
+    detailLayer.clearLayers();
+  });
 }
 
 function showAddress(data) {
@@ -140,7 +178,7 @@ function showAddress(data) {
     table(["Category", "Complaints"],
       data.nearby_311.map(c => [c.category, c.count])));
 
-  results.innerHTML = html;
+  showResults(html);
 
   // Clicking the owner searches for everything they own
   document.getElementById("owner-link").addEventListener("click", (event) => {
@@ -158,8 +196,6 @@ function showAddress(data) {
       .addTo(detailLayer)
       .bindPopup(`311: ${esc(r.type)}<br>${esc(r.opened)}`);
   }
-
-  results.scrollIntoView({ behavior: "smooth" });
 }
 
 function showLandlord(data) {
@@ -177,7 +213,7 @@ function showLandlord(data) {
       ${table(["Property", "Violations", "Warnings"],
         g.buildings.map(b => [b.address_text, b.violations, b.flagged ? "Yes" : "No"]))}`);
   }
-  results.innerHTML = html;
+  showResults(html);
 }
 
 // Small helpers for building HTML

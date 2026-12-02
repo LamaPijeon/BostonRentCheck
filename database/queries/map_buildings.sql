@@ -1,6 +1,6 @@
 -- Buildings inside the map view, one dot per parcel, with how many
--- violations and warnings each has. The inner query finds parcels in
--- the box first, so the counts only run for buildings on screen.
+-- violations and warnings each has, worst first. The inner query finds
+-- parcels in the box first, so the counts only run for buildings on screen.
 -- Parameters: south, north, west, east.
 SELECT
   b.pid,
@@ -25,4 +25,5 @@ FROM (
     AND pid IS NOT NULL
   GROUP BY pid
   LIMIT 500
-) b;
+) b
+ORDER BY flags DESC, violations DESC;
