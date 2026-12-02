@@ -4,6 +4,9 @@ SELECT CONCAT(NOW(), '  Step 5 of 10: complaint categories') AS progress;
 -- 5. Complaint categories (sorted by keywords in the 311 type)
 -- =====================================================================
 
+-- the complaint_category table is used to group the 311 requests into 
+-- a smaller number of categories, chosen by our team
+
 INSERT IGNORE INTO complaint_category (type, category)
 SELECT DISTINCT
   COALESCE(NULLIF(type, ''), 'Unknown'),

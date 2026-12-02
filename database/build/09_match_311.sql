@@ -1,4 +1,4 @@
-SELECT CONCAT(NOW(), '  Step 9 of 10: matching 311 to addresses (slow)') AS progress;
+SELECT CONCAT(NOW(), '  Step 9 of 10: matching 311 to addresses') AS progress;
 
 UPDATE service_request sr
 JOIN address a

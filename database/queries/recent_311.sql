@@ -25,7 +25,7 @@ ranked AS (
     -- building and for nearby, inside each category
     ROW_NUMBER() OVER (PARTITION BY category, at_building ORDER BY opened DESC) AS rn,
     COUNT(*) OVER (PARTITION BY category) AS category_total,
-    COUNT(CASE WHEN at_building = 1 THEN 1 END) OVER (PARTITION BY category) AS building_total
+    SUM(at_building) OVER (PARTITION BY category) AS building_total
   FROM nearby
 )
 SELECT

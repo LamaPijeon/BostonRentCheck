@@ -1,4 +1,4 @@
-SELECT CONCAT(NOW(), '  Step 8 of 10: loading 311 (slow, about 1.6 million rows)') AS progress;
+SELECT CONCAT(NOW(), '  Step 8 of 10: loading 311') AS progress;
 
 -- =====================================================================
 -- 8. 311 requests: no address ID, so we match by street, ZIP, and number

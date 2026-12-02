@@ -1,7 +1,7 @@
 SELECT CONCAT(NOW(), '  Step 10 of 10: flags, landlord view, and report') AS progress;
 
 -- =====================================================================
--- 9. Building flags
+-- 10a. Building flags
 -- =====================================================================
 
 -- 3 or more heat, pest, or water complaints in the last 2 years
@@ -25,7 +25,7 @@ GROUP BY pid;
 
 
 -- =====================================================================
--- 10. Landlord view: each owner group with its properties and problems
+-- 10b. Landlord view: each owner group with its properties and problems
 -- =====================================================================
 
 CREATE VIEW v_owner_portfolio AS
@@ -46,12 +46,12 @@ GROUP BY g.owner_group_id, g.mailing_key;
 
 
 -- =====================================================================
--- 11. Quick report
+-- 10c. Quick report
 -- =====================================================================
 
 SELECT 'violations matched to an address' AS result,
-       ROUND(100 * AVG(sam_address_id IS NOT NULL), 1) AS pct FROM violation
+       ROUND(100 * COUNT(sam_address_id) / COUNT(*), 1) AS pct FROM violation
 UNION ALL
-SELECT 'permits matched to a parcel', ROUND(100 * AVG(pid IS NOT NULL), 1) FROM permit
+SELECT 'permits matched to a parcel', ROUND(100 * COUNT(pid) / COUNT(*), 1) FROM permit
 UNION ALL
-SELECT '311 matched to an address', ROUND(100 * AVG(sam_address_id IS NOT NULL), 1) FROM service_request;
+SELECT '311 matched to an address', ROUND(100 * COUNT(sam_address_id) / COUNT(*), 1) FROM service_request;
