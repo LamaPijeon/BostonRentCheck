@@ -1,8 +1,7 @@
 -- 311 complaints from the last year at this building and around it,
--- grouped by category (heat, pests, trash ...).
+-- grouped by category (heat, pests, trash ...)
 -- For each category we keep the 4 newest at the building and the 4
--- newest nearby, and the building ones go first.
--- Parameters: pid, lat, lat, lon, lon (same 150 m box as nearby_requests)
+-- newest nearby
 
 WITH nearby AS (
   SELECT

@@ -54,7 +54,7 @@ This creates the `boston_rent` database with one `raw_` table per CSV.
 mysql --unbuffered -u root -p boston_rent < database/build_clean_tables.sql
 ```
 
-This takes several minutes because of the 311 data. It prints a progress line with the time as each of its 10 steps starts, so you can see it's still working. Steps 8 and 9 (the 311 data) are the slow ones. `--unbuffered` makes those lines show up right away. At the end it prints how much of the data got matched. Expect roughly 95% of violations, 98% of permits, and 75% of 311 requests (most of the rest are street intersections, which have no building).
+The steps live in `database/build/`, one file each, and `build_clean_tables.sql` runs them in order. This takes several minutes because of the 311 data. It prints a progress line with the time as each of its 10 steps starts, so you can see it's still working. Steps 8 and 9 (the 311 data) are the slow ones. `--unbuffered` makes those lines show up right away. At the end it prints how much of the data got matched. Expect roughly 95% of violations, 98% of permits, and 75% of 311 requests (most of the rest are street intersections, which have no building).
 
 **4. Put the tables in third normal form**
 

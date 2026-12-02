@@ -1,4 +1,4 @@
--- Building permits for one building, newest first. Parameter: pid
+-- Building permits for one building, newest first
 
 SELECT
   permit_number,

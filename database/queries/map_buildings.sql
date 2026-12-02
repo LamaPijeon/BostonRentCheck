@@ -1,7 +1,5 @@
 -- Buildings inside the map view with their number of violations and
--- warnings, worst first. Parameters: south, north, west, east
--- The inner query finds the buildings in the box first, so the counts
--- only run for those (at most 500).
+-- warnings, worst first
 
 SELECT
   b.pid,
@@ -9,10 +7,10 @@ SELECT
   b.lat,
   b.lon,
   (SELECT COUNT(*)
-   FROM address a
-   JOIN violation_case c ON c.sam_address_id = a.sam_address_id
-   JOIN violation v ON v.case_no = c.case_no
-   WHERE a.pid = b.pid) AS violations,
+    FROM address a
+    JOIN violation_case c ON c.sam_address_id = a.sam_address_id
+    JOIN violation v ON v.case_no = c.case_no
+    WHERE a.pid = b.pid) AS violations,
   (SELECT COUNT(*) FROM building_flag f WHERE f.pid = b.pid) AS flags
 FROM (
   SELECT pid, MIN(full_address) AS address, AVG(lat) AS lat, AVG(lon) AS lon

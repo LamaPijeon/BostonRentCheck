@@ -1,14 +1,3 @@
--- =====================================================================
--- BostonRentCheck: indexes the website needs to be fast
---
--- Run from the project folder, after normalize_3nf.sql:
---   mysql -u root -p boston_rent < database/add_indexes.sql
---
--- Foreign keys already have indexes, so this only adds the ones the
--- backend queries search on that are not foreign keys.
--- If you run it twice you get Duplicate key name errors, which are fine.
--- =====================================================================
-
 USE boston_rent;
 
 -- The map asks for every address inside a box of lat and lon

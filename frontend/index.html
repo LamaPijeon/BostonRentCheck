@@ -49,6 +49,14 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="fake_data.js"></script>
-  <script src="app.js"></script>
+
+  <!-- order matters: map.js goes last because it starts loading right away -->
+  <script src="js/setup.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/panel.js"></script>
+  <script src="js/building.js"></script>
+  <script src="js/landlord.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/map.js"></script>
 </body>
 </html>

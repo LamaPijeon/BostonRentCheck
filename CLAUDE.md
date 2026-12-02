@@ -8,7 +8,7 @@ Always run SQL from Terminal in the project folder with the mysql client, never 
 
 1. `python database/download_data.py` downloads 5 CSVs into `data/raw/`
 2. `mysql --local-infile=1 -u root -p < database/load_raw_data.sql` loads them into raw\_ tables (all TEXT)
-3. `mysql -u root -p boston_rent < database/build_clean_tables.sql` builds the clean tables (slow, about 1.6M 311 rows)
+3. `mysql -u root -p boston_rent < database/build_clean_tables.sql` builds the clean tables (slow, about 1.6M 311 rows). It runs the 10 step files in `database/build/` in order with SOURCE, so it only works from the project folder
 4. `mysql -u root -p boston_rent < database/normalize_3nf.sql` puts the tables in 3NF
 5. `mysql -u root -p boston_rent < database/check_build.sql` checks counts and match rates
 6. `mysql -u root -p boston_rent < database/add_indexes.sql` adds the indexes the backend needs
@@ -37,6 +37,8 @@ SQL helper functions from the build: clean_street(), clean_zip(), to_number(), t
 
 Plain HTML, CSS, and JavaScript in `frontend/`, no framework and no build step. The home screen is a map. `fake_data.js` holds sample data in the exact JSON shape the backend must return. Opening index.html as a file uses the fake data, opening it through the backend uses real data.
 
+The JavaScript is split by feature in `frontend/js/`: setup.js (settings and page elements), helpers.js, panel.js, building.js, landlord.js, search.js, map.js. They are plain scripts that share globals, loaded in that order from index.html. map.js must stay last because it loads buildings right away.
+
 ## Backend
 
 A small Flask app in `backend/app.py` that also serves the frontend at http://localhost:5001. Each teammate runs it against their own local MySQL, with their login in `backend/config.py` (gitignored, copied from `config.example.py`).
@@ -53,3 +55,5 @@ Every query lives in its own file in `database/queries/`. Keep the logic in SQL 
 - Comments in plain English. In SQL comments, avoid apostrophes and quote marks.
 - Explain changes in a casual, direct style with no em dashes.
 - When changing a file, give the full updated file.
+
+Audit the codebase for any large, hard-to-read files (especially those over ~100 lines) and refactor them into smaller, well-organized modules grouped by feature or responsibility. Extract complex SQL queries into dedicated query files or CTEs, keep functions small and single-purpose, ensure all imports and exports are cleanly updated, and run the existing test suite to verify nothing broke.

@@ -1,5 +1,4 @@
 -- Finds the building for a typed address, like 124 Commonwealth Ave.
--- Parameters: the typed address, twice.
 
 WITH typed AS (
   -- split 151 Tremont St 27-D into the number 151 and the rest
