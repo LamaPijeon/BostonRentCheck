@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BostonRentCheck</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>BostonRentCheck</h1>
+    <p>Look up a Boston apartment or landlord before you sign a lease.</p>
+  </header>
+
+  <main>
+    <form id="search-form">
+      <select id="search-type">
+        <option value="address">Address</option>
+        <option value="landlord">Landlord</option>
+      </select>
+      <input id="search-box" type="text" placeholder="124 Commonwealth Ave" required>
+      <button type="submit">Search</button>
+    </form>
+
+    <p id="message"></p>
+
+    <div id="results"></div>
+    <div id="map"></div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="fake_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
