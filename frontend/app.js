@@ -1,21 +1,20 @@
-// Opening index.html straight from the folder shows sample data.
-// Going through the backend at http://localhost:5001 shows real data.
+// If you open index.html straight from the folder, the page uses the
+// sample data in fake_data.js. Through the backend it uses real data.
 const USE_FAKE_DATA = location.protocol === "file:";
 const API_URL = "/api";
 
-// Buildings only load when zoomed in this far, so each query stays small
+// Buildings only show up when zoomed in this far, so each query stays small
 const MIN_ZOOM = 16;
 
 const form = document.getElementById("search-form");
 const searchType = document.getElementById("search-type");
 const searchBox = document.getElementById("search-box");
 const message = document.getElementById("message");
-const results = document.getElementById("results");
+const sidePanel = document.getElementById("side");
 const sideList = document.getElementById("side-list");
 const worstList = document.getElementById("worst-list");
+const results = document.getElementById("results");
 const mapStatus = document.getElementById("map-status");
-
-const COLORS = { red: "#d44", orange: "#e90", green: "#3a3" };
 
 const FLAG_TEXT = {
   repeat_heat: "3 or more heat complaints in the last 2 years",
@@ -24,21 +23,86 @@ const FLAG_TEXT = {
   open_violations: "Open code violations"
 };
 
-// The map is the home screen. It starts on Back Bay.
+
+// ---------- Map ----------
+
+// Starts on Back Bay
 const map = L.map("map").setView([42.3505, -71.0810], 16);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: "&copy; OpenStreetMap contributors"
 }).addTo(map);
 
-const buildingLayer = L.layerGroup().addTo(map); // dots for every building in view
-const detailLayer = L.layerGroup().addTo(map);   // the picked building and its 311 calls
+const buildingDots = L.layerGroup().addTo(map);  // every building in view
+const searchDots = L.layerGroup().addTo(map);    // the searched building and its 311 calls
 
 map.on("moveend", loadBuildings);
 loadBuildings();
 
-// Change the example text when switching between address and landlord
+function dotColor(building) {
+  if (building.flags > 0) return "#d44";       // red
+  if (building.violations > 0) return "#e90";  // orange
+  return "#3a3";                               // green
+}
+
+// Gets the buildings in the part of the map you are looking at.
+// The backend sends them worst first, so the side list is just the first 10.
+async function loadBuildings() {
+  buildingDots.clearLayers();
+  worstList.innerHTML = "";
+
+  if (map.getZoom() < MIN_ZOOM) {
+    mapStatus.textContent = "Zoom in to see buildings.";
+    return;
+  }
+
+  let data;
+  if (USE_FAKE_DATA) {
+    data = FAKE_MAP;
+  } else {
+    const box = map.getBounds();
+    const url = API_URL + "/map?south=" + box.getSouth() + "&north=" + box.getNorth()
+      + "&west=" + box.getWest() + "&east=" + box.getEast();
+    try {
+      data = await getJson(url);
+    } catch (error) {
+      mapStatus.textContent = "Could not load buildings. Is the backend running?";
+      return;
+    }
+  }
+
+  for (const b of data.buildings) {
+    const color = dotColor(b);
+    const dot = L.circleMarker([b.lat, b.lon], { radius: 7, color: color, fillColor: color, fillOpacity: 0.7 });
+    dot.bindTooltip(esc(b.address) + "<br>" + b.violations + " violations, " + b.flags + " warnings");
+    dot.on("click", () => openBuilding(b.address));
+    dot.addTo(buildingDots);
+  }
+
+  let shown = 0;
+  for (const b of data.buildings) {
+    if (shown === 10) break;
+    if (b.flags === 0 && b.violations === 0) continue;
+    worstList.innerHTML += `
+      <li><a href="#" class="addr-link" data-address="${esc(b.address)}">${esc(b.address)}</a>
+        <span class="counts">${b.violations} violations, ${b.flags} warnings</span></li>`;
+    shown++;
+  }
+  if (shown === 0) {
+    worstList.innerHTML = "<p>No problems on record here.</p>";
+  }
+
+  mapStatus.textContent = data.buildings.length + " buildings in view";
+}
+
+
+// ---------- Searching ----------
+
 searchType.addEventListener("change", () => {
-  searchBox.placeholder = searchType.value === "address" ? "124 Commonwealth Ave" : "Owner or LLC name";
+  if (searchType.value === "address") {
+    searchBox.placeholder = "124 Commonwealth Ave";
+  } else {
+    searchBox.placeholder = "Owner or LLC name";
+  }
 });
 
 form.addEventListener("submit", (event) => {
@@ -46,78 +110,54 @@ form.addEventListener("submit", (event) => {
   search(searchType.value, searchBox.value.trim());
 });
 
-// Loads the buildings inside the part of the map you are looking at.
-// The backend sends them worst first, so the side list is just the top 10.
-async function loadBuildings() {
-  if (map.getZoom() < MIN_ZOOM) {
-    buildingLayer.clearLayers();
-    worstList.innerHTML = "";
-    mapStatus.textContent = "Zoom in to see buildings.";
-    return;
-  }
-
-  const b = map.getBounds();
-  const query = `south=${b.getSouth()}&west=${b.getWest()}&north=${b.getNorth()}&east=${b.getEast()}`;
-
-  try {
-    const data = USE_FAKE_DATA ? FAKE_MAP : await getJson(`${API_URL}/map?${query}`);
-    buildingLayer.clearLayers();
-
-    for (const bldg of data.buildings) {
-      const color = bldg.flags > 0 ? "red" : bldg.violations > 0 ? "orange" : "green";
-      L.circleMarker([bldg.lat, bldg.lon], {
-        radius: 7, color: COLORS[color], fillColor: COLORS[color], fillOpacity: 0.7
-      })
-        .addTo(buildingLayer)
-        .bindTooltip(`${esc(bldg.address)}<br>${bldg.violations} violations, ${bldg.flags} warnings`)
-        .on("click", () => pickBuilding(bldg.address));
-    }
-
-    const worst = data.buildings.filter(x => x.flags > 0 || x.violations > 0).slice(0, 10);
-    worstList.innerHTML = worst.length === 0
-      ? "<p>No problems on record here.</p>"
-      : worst.map(x => `
-          <li data-address="${esc(x.address)}">
-            <span class="name">${esc(x.address)}</span>
-            <span class="counts">${x.violations} violations, ${x.flags} warnings</span>
-          </li>`).join("");
-
-    mapStatus.textContent = `${data.buildings.length} buildings in view`;
-  } catch (error) {
-    mapStatus.textContent = "Could not load buildings. Check that the backend is running.";
-  }
-}
-
-// Clicking a building in the side list opens it
-worstList.addEventListener("click", (event) => {
-  const li = event.target.closest("li");
-  if (li) {
-    pickBuilding(li.dataset.address);
+// Any address link in the side panel (worst list or landlord list) opens that building
+sidePanel.addEventListener("click", (event) => {
+  const link = event.target.closest(".addr-link");
+  if (link) {
+    event.preventDefault();
+    openBuilding(link.dataset.address);
   }
 });
 
-function pickBuilding(address) {
+function openBuilding(address) {
   searchType.value = "address";
   searchBox.value = address;
   search("address", address);
 }
 
-async function search(type, query) {
-  message.textContent = USE_FAKE_DATA ? "Showing sample data, not real records." : "";
-  detailLayer.clearLayers();
+// A landlord search can take a few seconds. If you click something else
+// in the meantime, its answer should not replace the newer one.
+let latestSearch = 0;
 
+async function search(type, text) {
+  latestSearch++;
+  const thisSearch = latestSearch;
+  message.textContent = "Loading...";
+  searchDots.clearLayers();
+
+  let data;
   try {
-    const data = USE_FAKE_DATA
-      ? (type === "address" ? FAKE_ADDRESS : FAKE_LANDLORD)
-      : await getJson(`${API_URL}/${type}?q=${encodeURIComponent(query)}`);
-
-    if (type === "address") {
-      showAddress(data);
+    if (USE_FAKE_DATA) {
+      data = type === "address" ? FAKE_ADDRESS : FAKE_LANDLORD;
     } else {
-      showLandlord(data);
+      data = await getJson(API_URL + "/" + type + "?q=" + encodeURIComponent(text));
     }
   } catch (error) {
-    message.textContent = "Search failed: " + error.message + ". Check that the backend is running.";
+    if (thisSearch === latestSearch) {
+      message.textContent = "Search failed (" + error.message + "). Is the backend running?";
+    }
+    return;
+  }
+
+  if (thisSearch !== latestSearch) {
+    return;
+  }
+
+  message.textContent = USE_FAKE_DATA ? "Showing sample data, not real records." : "";
+  if (type === "address") {
+    showAddress(data);
+  } else {
+    showLandlord(data);
   }
 }
 
@@ -129,23 +169,30 @@ async function getJson(url) {
   return response.json();
 }
 
-// Puts search results in the side panel, with a link back to the list
+
+// ---------- Side panel ----------
+
 function showResults(html) {
-  results.innerHTML = `<a href="#" class="back" id="back-link">&larr; Back to buildings in view</a>` + html;
+  results.innerHTML = '<a href="#" class="back" id="back-link">&larr; Back to buildings in view</a>' + html;
   results.hidden = false;
   sideList.hidden = true;
-  document.getElementById("side").scrollTop = 0;
+  sidePanel.scrollTop = 0;
 
   document.getElementById("back-link").addEventListener("click", (event) => {
     event.preventDefault();
-    results.hidden = true;
-    sideList.hidden = false;
-    detailLayer.clearLayers();
+    showWorstList();
   });
 }
 
+function showWorstList() {
+  results.hidden = true;
+  sideList.hidden = false;
+  searchDots.clearLayers();
+}
+
 function showAddress(data) {
-  if (!data || !data.parcel) {
+  if (data.parcel === null) {
+    showWorstList();
     message.textContent = "No building found at that address. Check the spelling and include the street number.";
     return;
   }
@@ -159,28 +206,31 @@ function showAddress(data) {
     </div>`;
 
   if (data.flags.length > 0) {
-    html += `<div class="box warning"><h2>Warnings</h2><ul>`;
+    html += '<div class="box warning"><h2>Warnings</h2><ul>';
     for (const f of data.flags) {
-      html += `<li>${esc(FLAG_TEXT[f.flag_type] || f.flag_type)} (${f.occurrences}, last on ${esc(f.last_seen)})</li>`;
+      const text = FLAG_TEXT[f.flag_type] || f.flag_type;
+      html += `<li>${esc(text)} (${f.occurrences}, last on ${esc(f.last_seen)})</li>`;
     }
-    html += `</ul></div>`;
+    html += "</ul></div>";
   }
 
-  html += box("Code violations",
-    table(["Case", "Status", "Date", "Description"],
-      data.violations.map(v => [v.case_no, v.status, v.status_date, v.description])));
+  const violationRows = [];
+  for (const v of data.violations) {
+    violationRows.push([v.case_no, v.status, v.status_date, v.description]);
+  }
+  html += box("Code violations", table(["Case", "Status", "Date", "Description"], violationRows));
 
-  html += box("Building permits",
-    table(["Permit", "Work", "Issued", "Status"],
-      data.permits.map(pm => [pm.permit_number, pm.work_type, pm.issued_date, pm.status])));
+  const permitRows = [];
+  for (const pm of data.permits) {
+    permitRows.push([pm.permit_number, pm.work_type, pm.issued_date, pm.status]);
+  }
+  html += box("Building permits", table(["Permit", "Work", "Issued", "Status"], permitRows));
 
-  html += box("311 complaints nearby (last year)",
-    table(["Category", "Complaints"],
-      data.nearby_311.map(c => [c.category, c.count])));
+  html += box("311 complaints (last year)", complaints311(data.recent_311));
 
   showResults(html);
 
-  // Clicking the owner searches for everything they own
+  // Clicking the owner shows everything they own
   document.getElementById("owner-link").addEventListener("click", (event) => {
     event.preventDefault();
     searchType.value = "landlord";
@@ -190,33 +240,81 @@ function showAddress(data) {
 
   // Move the map to the building and show the 311 calls around it
   map.setView([data.lat, data.lon], 17);
-  L.marker([data.lat, data.lon]).addTo(detailLayer).bindPopup(esc(data.address)).openPopup();
+  L.marker([data.lat, data.lon]).addTo(searchDots).bindPopup(esc(data.address)).openPopup();
   for (const r of data.requests) {
     L.circleMarker([r.lat, r.lon], { radius: 4, color: "#55a" })
-      .addTo(detailLayer)
-      .bindPopup(`311: ${esc(r.type)}<br>${esc(r.opened)}`);
+      .addTo(searchDots)
+      .bindPopup("311: " + esc(r.type) + "<br>" + esc(r.opened));
   }
 }
 
+// The rows come sorted by category, with this building first, so we
+// start a new small table every time the category changes
+function complaints311(rows) {
+  if (rows.length === 0) {
+    return "<p>None on record.</p>";
+  }
+
+  let html = "";
+  let category = null;
+
+  for (const r of rows) {
+    if (r.category !== category) {
+      if (category !== null) {
+        html += "</table>";
+      }
+      category = r.category;
+      html += `<h3>${esc(category)} (${r.building_total} at this building, ${r.category_total} in the area)</h3>`;
+      html += "<table><tr><th>Date</th><th>Type</th><th>Where</th><th>Fixed in</th></tr>";
+    }
+
+    let where = esc(r.address_text);
+    let rowClass = "";
+    if (r.at_building === 1) {
+      where = "<strong>This building</strong>";
+      rowClass = "here";
+    }
+
+    let fixed = "still open";
+    if (r.days_to_close !== null) {
+      fixed = r.days_to_close + " days";
+    }
+
+    html += `<tr class="${rowClass}"><td>${esc(r.opened)}</td><td>${esc(r.type)}</td><td>${where}</td><td>${fixed}</td></tr>`;
+  }
+
+  return html + "</table>";
+}
+
 function showLandlord(data) {
-  if (!data || data.groups.length === 0) {
+  if (data.groups.length === 0) {
+    showWorstList();
     message.textContent = "No owners found with that name. Try part of the name, like just the LLC name.";
     return;
   }
 
   let html = "";
   for (const g of data.groups) {
+    let rows = "";
+    for (const b of g.buildings) {
+      rows += `<tr>
+        <td><a href="#" class="addr-link" data-address="${esc(b.address_text)}">${esc(b.address_text)}</a></td>
+        <td>${b.violations}</td>
+        <td>${b.flagged ? "Yes" : "No"}</td>
+      </tr>`;
+    }
+
     html += box(g.example_owner, `
       <p>Mailing address: ${esc(g.mailing_key)}</p>
       <p>${g.parcels} properties under ${g.owner_names} owner names,
          ${g.violations} violations, ${g.flagged_parcels} properties with warnings</p>
-      ${table(["Property", "Violations", "Warnings"],
-        g.buildings.map(b => [b.address_text, b.violations, b.flagged ? "Yes" : "No"]))}`);
+      <table><tr><th>Property</th><th>Violations</th><th>Warnings</th></tr>${rows}</table>`);
   }
   showResults(html);
 }
 
-// Small helpers for building HTML
+
+// ---------- Helpers ----------
 
 function box(title, content) {
   return `<div class="box"><h2>${esc(title)}</h2>${content}</div>`;
@@ -226,15 +324,31 @@ function table(headers, rows) {
   if (rows.length === 0) {
     return "<p>None on record.</p>";
   }
-  let html = "<table><tr>" + headers.map(h => `<th>${esc(h)}</th>`).join("") + "</tr>";
+
+  let html = "<table><tr>";
+  for (const h of headers) {
+    html += `<th>${esc(h)}</th>`;
+  }
+  html += "</tr>";
+
   for (const row of rows) {
-    html += "<tr>" + row.map(cell => `<td>${esc(cell)}</td>`).join("") + "</tr>";
+    html += "<tr>";
+    for (const cell of row) {
+      html += `<td>${esc(cell)}</td>`;
+    }
+    html += "</tr>";
   }
   return html + "</table>";
 }
 
-// Stops names or addresses with < or & from breaking the page
+// Makes text safe to put in HTML, so a name with < or & can not break the page
 function esc(text) {
-  return String(text ?? "").replace(/[&<>"]/g, c =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  if (text === null || text === undefined) {
+    return "";
+  }
+  return String(text)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }

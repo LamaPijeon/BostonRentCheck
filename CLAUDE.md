@@ -4,14 +4,14 @@ A lookup tool for Boston renters, built on the city's open data (Analyze Boston)
 
 ## How the data pipeline runs
 
-Always run SQL from Terminal with the mysql client, never MySQL Workbench (Workbench times out after 30 seconds and handles relative file paths differently).
+Always run SQL from Terminal in the project folder with the mysql client, never MySQL Workbench (Workbench times out after 30 seconds and handles relative file paths differently).
 
-1. `python download_data.py` downloads 5 CSVs into `data/raw/`
-2. `mysql --local-infile=1 -u root -p < load_raw_data.sql` loads them into raw\_ tables (all TEXT)
-3. `mysql -u root -p boston_rent < build_clean_tables.sql` builds the clean tables (slow, about 1.6M 311 rows)
-4. `mysql -u root -p boston_rent < normalize_3nf.sql` puts the tables in 3NF
-5. `mysql -u root -p boston_rent < check_build.sql` checks counts and match rates
-6. `mysql -u root -p boston_rent < add_indexes.sql` adds the indexes the backend needs
+1. `python database/download_data.py` downloads 5 CSVs into `data/raw/`
+2. `mysql --local-infile=1 -u root -p < database/load_raw_data.sql` loads them into raw\_ tables (all TEXT)
+3. `mysql -u root -p boston_rent < database/build_clean_tables.sql` builds the clean tables (slow, about 1.6M 311 rows)
+4. `mysql -u root -p boston_rent < database/normalize_3nf.sql` puts the tables in 3NF
+5. `mysql -u root -p boston_rent < database/check_build.sql` checks counts and match rates
+6. `mysql -u root -p boston_rent < database/add_indexes.sql` adds the indexes the backend needs
 
 On this Mac, mysql lives at `/usr/local/mysql/bin/mysql`.
 
@@ -31,7 +31,7 @@ On this Mac, mysql lives at `/usr/local/mysql/bin/mysql`.
 
 Joins: a violation reaches its address through violation_case, and its parcel through address.pid. An owner's mailing address is in owner_group. Keep everything in 3NF: do not add columns that can be reached with a join.
 
-SQL helper functions from the build: clean_street(), clean_zip(), to_number().
+SQL helper functions from the build: clean_street(), clean_zip(), to_number(), to_datetime(). Use to_datetime() for dates, never CAST(NULLIF(...) AS DATETIME), which silently gives NULL in MySQL 8.0.
 
 ## Frontend
 
@@ -53,5 +53,3 @@ Every query lives in its own file in `database/queries/`. Keep the logic in SQL 
 - Comments in plain English. In SQL comments, avoid apostrophes and quote marks.
 - Explain changes in a casual, direct style with no em dashes.
 - When changing a file, give the full updated file.
-
-do y

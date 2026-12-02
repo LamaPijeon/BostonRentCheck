@@ -2,7 +2,7 @@
 -- BostonRentCheck: load the raw CSVs into MySQL
 --
 -- Run from Terminal in the project folder, after download_data.py:
---   mysql --local-infile=1 -u root -p < load_raw_data.sql
+--   mysql --local-infile=1 -u root -p < database/load_raw_data.sql
 --
 -- Each raw_ table is an exact copy of one CSV. Every column is TEXT,
 -- so nothing gets rejected while loading. Cleaning happens later in

@@ -1,9 +1,9 @@
-# BostonRentCheck backend.
-# The real work happens in the SQL files in database/queries/. This file just runs
-# them and sends the results back as JSON. It also serves the frontend,
-# so the page and the API come from the same place.
+# BostonRentCheck backend
 #
-# Run it from the backend folder:  python app.py
+# Runs the SQL files in database/queries/ and sends the results to the
+# website as JSON. It also serves the website itself.
+#
+# To start it, from the backend folder:  python app.py
 # Then open http://localhost:5001
 
 from pathlib import Path
@@ -13,14 +13,17 @@ from flask import Flask, jsonify, request
 
 import config
 
-HERE = Path(__file__).parent
-app = Flask(__name__, static_folder=str(HERE.parent / "frontend"), static_url_path="")
+QUERY_FOLDER = Path(__file__).parent.parent / "database" / "queries"
+FRONTEND_FOLDER = Path(__file__).parent.parent / "frontend"
+
+app = Flask(__name__, static_folder=FRONTEND_FOLDER, static_url_path="")
 
 
-def run(query_name, *params):
-    """Runs database/queries/<query_name>.sql with the given parameters and returns the rows as dicts."""
-    sql = (HERE.parent / "database" / "queries" / f"{query_name}.sql").read_text()
-    connection = pymysql.connect(
+def run_query(name, *params):
+    # Read the .sql file and run it. Rows come back as a list of dicts.
+    sql = (QUERY_FOLDER / (name + ".sql")).read_text()
+
+    db = pymysql.connect(
         host=config.DB_HOST,
         user=config.DB_USER,
         password=config.DB_PASSWORD,
@@ -28,11 +31,11 @@ def run(query_name, *params):
         cursorclass=pymysql.cursors.DictCursor,
     )
     try:
-        with connection.cursor() as cursor:
-            cursor.execute(sql, params)
-            return cursor.fetchall()
+        cursor = db.cursor()
+        cursor.execute(sql, params)
+        return cursor.fetchall()
     finally:
-        connection.close()
+        db.close()
 
 
 @app.route("/")
@@ -41,50 +44,58 @@ def home():
 
 
 @app.route("/api/address")
-def address():
+def search_address():
     q = request.args.get("q", "").strip()
-    found = run("find_address", q, q)
-    if not found:
+
+    rows = run_query("find_address", q, q)
+    if len(rows) == 0:
         return jsonify({"address": q, "parcel": None})
 
-    b = found[0]
-    pid, lat, lon = b["pid"], b["lat"], b["lon"]
+    building = rows[0]
+    pid = building["pid"]
+    lat = building["lat"]
+    lon = building["lon"]
+
     return jsonify({
-        "address": b["address"],
+        "address": building["address"],
         "lat": lat,
         "lon": lon,
         "parcel": {
             "pid": pid,
-            "owner_name": b["owner_name"],
-            "land_use": b["land_use"],
-            "year_built": b["year_built"],
+            "owner_name": building["owner_name"],
+            "land_use": building["land_use"],
+            "year_built": building["year_built"],
         },
-        "flags": run("flags", pid),
-        "violations": run("violations", pid),
-        "permits": run("permits", pid),
-        "nearby_311": run("nearby_311", lat, lat, lon, lon),
-        "requests": run("nearby_requests", lat, lat, lon, lon),
+        "flags": run_query("flags", pid),
+        "violations": run_query("violations", pid),
+        "permits": run_query("permits", pid),
+        "recent_311": run_query("recent_311", pid, lat, lat, lon, lon),
+        "requests": run_query("nearby_requests", lat, lat, lon, lon),
     })
 
 
 @app.route("/api/landlord")
-def landlord():
+def search_landlord():
     q = request.args.get("q", "").strip()
-    groups = run("landlord_groups", q)
-    for g in groups:
-        g["buildings"] = run("landlord_buildings", g["owner_group_id"])
-        for b in g["buildings"]:
-            b["flagged"] = bool(b["flagged"])
+
+    groups = run_query("landlord_groups", q)
+    for group in groups:
+        group["buildings"] = run_query("landlord_buildings", group["owner_group_id"])
+
     return jsonify({"groups": groups})
 
 
 @app.route("/api/map")
 def map_buildings():
-    a = request.args
-    rows = run("map_buildings", a["south"], a["north"], a["west"], a["east"])
-    return jsonify({"buildings": rows})
+    south = request.args["south"]
+    north = request.args["north"]
+    west = request.args["west"]
+    east = request.args["east"]
+
+    buildings = run_query("map_buildings", south, north, west, east)
+    return jsonify({"buildings": buildings})
 
 
 if __name__ == "__main__":
-    # Port 5001 because macOS AirPlay already uses 5000
+    # not 5000, because macOS AirPlay already uses that port
     app.run(debug=True, port=5001)

@@ -1,6 +1,7 @@
 -- BostonRentCheck: check that the build worked
--- Run after build_clean_tables.sql and normalize_3nf.sql,
--- in Workbench or Terminal.
+-- Run after build_clean_tables.sql and normalize_3nf.sql, in Workbench or
+-- in Terminal from the project folder:
+--   mysql -u root -p boston_rent < database/check_build.sql
 
 USE boston_rent;
 
@@ -25,6 +26,14 @@ UNION ALL
 SELECT 'permits matched to a parcel', ROUND(100 * AVG(pid IS NOT NULL), 1) FROM permit
 UNION ALL
 SELECT '311 matched to an address', ROUND(100 * AVG(sam_address_id IS NOT NULL), 1) FROM service_request;
+
+-- Dates should be close to 100. If one is 0, the date parsing broke
+SELECT '311 requests with an opened date' AS result,
+       ROUND(100 * AVG(opened IS NOT NULL), 1) AS pct FROM service_request
+UNION ALL
+SELECT 'permits with an issued date', ROUND(100 * AVG(issued_date IS NOT NULL), 1) FROM permit
+UNION ALL
+SELECT 'violation cases with a status date', ROUND(100 * AVG(status_date IS NOT NULL), 1) FROM violation_case;
 
 -- Biggest landlords by number of properties
 SELECT * FROM v_owner_portfolio ORDER BY parcels DESC LIMIT 10;

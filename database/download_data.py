@@ -2,7 +2,7 @@
 Downloads the Boston open data we use into data/raw/.
 
 Run from the project folder:
-    python download_data.py
+    python database/download_data.py
 """
 
 import re
@@ -74,4 +74,4 @@ with open(RAW / "311.csv", "wb") as combined:
                 combined.write(b"\n")
 one_year.unlink()
 
-print("\nDone. Next: mysql --local-infile=1 -u root -p < load_raw_data.sql")
+print("\nDone. Next: mysql --local-infile=1 -u root -p < database/load_raw_data.sql")

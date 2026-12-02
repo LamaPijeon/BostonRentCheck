@@ -1,8 +1,8 @@
 -- =====================================================================
 -- BostonRentCheck: indexes the website needs to be fast
 --
--- Run once, after normalize_3nf.sql:
---   mysql -u root -p boston_rent < add_indexes.sql
+-- Run from the project folder, after normalize_3nf.sql:
+--   mysql -u root -p boston_rent < database/add_indexes.sql
 --
 -- Foreign keys already have indexes, so this only adds the ones the
 -- backend queries search on that are not foreign keys.

@@ -2,14 +2,14 @@
 -- BostonRentCheck: put the clean tables in third normal form (3NF)
 --
 -- Run once, right after build_clean_tables.sql:
---   mysql -u root -p boston_rent < normalize_3nf.sql
+--   mysql -u root -p boston_rent < database/normalize_3nf.sql
 --
 -- It removes columns that depend on another non-key column instead of
 -- on the primary key. The data stays the same, you just get it with a
 -- join instead of storing it twice.
 --
 -- Already ran an older version of this file? Run it with --force:
---   mysql --force -u root -p boston_rent < normalize_3nf.sql
+--   mysql --force -u root -p boston_rent < database/normalize_3nf.sql
 -- Steps that were already done show a Cannot DROP error and get
 -- skipped, and the new steps still run.
 -- =====================================================================

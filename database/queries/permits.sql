@@ -1,4 +1,5 @@
--- Building permits for one parcel, newest first. Parameter: pid.
+-- Building permits for one building, newest first. Parameter: pid
+
 SELECT
   permit_number,
   work_type,

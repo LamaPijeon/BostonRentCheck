@@ -2,7 +2,7 @@
 -- BostonRentCheck: build the clean tables from the raw ones
 --
 -- Run from Terminal in the project folder, after load_raw_data.sql:
---   mysql --unbuffered -u root -p boston_rent < build_clean_tables.sql
+--   mysql --unbuffered -u root -p boston_rent < database/build_clean_tables.sql
 --
 -- It prints a progress line with the time at the start of each step.
 -- Safe to rerun. It drops and rebuilds everything except the raw_ tables.
@@ -27,6 +27,7 @@ SELECT CONCAT(NOW(), '  Step 1 of 10: helper functions') AS progress;
 DROP FUNCTION IF EXISTS clean_street;
 DROP FUNCTION IF EXISTS clean_zip;
 DROP FUNCTION IF EXISTS to_number;
+DROP FUNCTION IF EXISTS to_datetime;
 
 DELIMITER $$
 
@@ -61,6 +62,14 @@ BEGIN
   RETURN NULLIF(REGEXP_REPLACE(s, '[^0-9.-]', ''), '') + 0;
 END$$
 
+-- Text like 2021-01-01 08:44:00.123+00 to a DATETIME (keeps the first 19 characters).
+-- Note: wrapping the text in NULLIF before the CAST does not work, MySQL gives NULL for every date.
+CREATE FUNCTION to_datetime(s TEXT) RETURNS DATETIME DETERMINISTIC NO SQL
+BEGIN
+  IF s IS NULL OR TRIM(s) = '' THEN RETURN NULL; END IF;
+  RETURN CAST(LEFT(TRIM(s), 19) AS DATETIME);
+END$$
+
 DELIMITER ;
 
 
@@ -72,8 +81,10 @@ SELECT CONCAT(NOW(), '  Step 2 of 10: creating tables') AS progress;
 
 DROP VIEW IF EXISTS v_owner_portfolio;
 
+-- violation_case is made by normalize_3nf.sql, but it has to be dropped
+-- here too, or a rebuild keeps the old cases
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS building_flag, permit, service_request, violation,
+DROP TABLE IF EXISTS building_flag, permit, service_request, violation_case, violation,
                      complaint_category, address, parcel, owner, owner_group;
 SET FOREIGN_KEY_CHECKS = 1;
 
@@ -270,7 +281,7 @@ INSERT INTO violation (case_no, status, status_date, description, sam_address_id
 SELECT
   v.case_no,
   v.status,
-  CAST(NULLIF(LEFT(v.status_dttm, 19), '') AS DATETIME),
+  to_datetime(v.status_dttm),
   v.description,
   a.sam_address_id,
   a.pid
@@ -291,7 +302,7 @@ SELECT
   r.permittypedescr,
   r.description,
   to_number(r.declared_valuation),
-  CAST(NULLIF(LEFT(r.issued_date, 19), '') AS DATETIME),
+  to_datetime(r.issued_date),
   r.status
 FROM raw_permits r
 LEFT JOIN parcel p ON p.pid = r.parcel_id;
@@ -310,8 +321,8 @@ SELECT
   case_enquiry_id,
   COALESCE(NULLIF(type, ''), 'Unknown'),
   case_status,
-  CAST(NULLIF(LEFT(open_dt, 19), '') AS DATETIME),
-  CAST(NULLIF(LEFT(closed_dt, 19), '') AS DATETIME),
+  to_datetime(open_dt),
+  to_datetime(closed_dt),
   REPLACE(location, '&amp;', '&'),
   REGEXP_SUBSTR(location_street_name, '^[0-9]+'),
   -- remove the house number (like 115 or 1295-1297) before cleaning the street

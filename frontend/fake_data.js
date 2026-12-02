@@ -1,5 +1,5 @@
-// Made-up sample data, shaped like what the backend will send back.
-// Lets us build the page before the backend exists.
+// Made-up sample data in the same shape the backend sends back.
+// The page uses it when you open index.html straight from the folder.
 // None of this is real.
 
 const FAKE_ADDRESS = {
@@ -23,10 +23,14 @@ const FAKE_ADDRESS = {
   permits: [
     { permit_number: "A000001", work_type: "Plumbing", issued_date: "2025-06-10", status: "Closed" }
   ],
-  nearby_311: [
-    { category: "trash", count: 37 },
-    { category: "pests", count: 12 },
-    { category: "heat", count: 9 }
+  recent_311: [
+    { category: "heat", category_total: 9, building_total: 2, at_building: 1, type: "Heat - Excessive Insufficient", status: "Closed", opened: "2026-02-11", days_to_close: 2, address_text: "124 Commonwealth Ave" },
+    { category: "heat", category_total: 9, building_total: 2, at_building: 1, type: "Heat - Excessive Insufficient", status: "Closed", opened: "2026-01-09", days_to_close: 5, address_text: "124 Commonwealth Ave" },
+    { category: "heat", category_total: 9, building_total: 2, at_building: 0, type: "Heat - Excessive Insufficient", status: "Closed", opened: "2026-01-30", days_to_close: 1, address_text: "130 Commonwealth Ave" },
+    { category: "pests", category_total: 12, building_total: 1, at_building: 1, type: "Rodent Activity", status: "Closed", opened: "2026-01-04", days_to_close: 9, address_text: "124 Commonwealth Ave" },
+    { category: "pests", category_total: 12, building_total: 1, at_building: 0, type: "Pest Infestation - Residential", status: "Open", opened: "2026-02-14", days_to_close: null, address_text: "118 Commonwealth Ave" },
+    { category: "trash", category_total: 37, building_total: 0, at_building: 0, type: "Missed Trash", status: "Closed", opened: "2026-02-20", days_to_close: 1, address_text: "120 Commonwealth Ave" },
+    { category: "trash", category_total: 37, building_total: 0, at_building: 0, type: "Improper Storage of Trash", status: "Open", opened: "2026-02-02", days_to_close: null, address_text: "130 Commonwealth Ave" }
   ],
   requests: [
     { type: "Rodent Activity", opened: "2026-01-04", lat: 42.3515, lon: -71.0805 },

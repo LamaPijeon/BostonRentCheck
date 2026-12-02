@@ -1,9 +1,11 @@
--- The same nearby 311 complaints one by one, for dots on the map.
--- Parameters: lat, lat, lon, lon.
-SELECT sr.type, DATE_FORMAT(sr.opened, '%%Y-%%m-%%d') AS opened, sr.lat, sr.lon
-FROM service_request sr
-WHERE sr.lat BETWEEN %s - 0.0014 AND %s + 0.0014
-  AND sr.lon BETWEEN %s - 0.0019 AND %s + 0.0019
-  AND sr.opened >= NOW() - INTERVAL 1 YEAR
-ORDER BY ˜sr.opened DESC
+-- 311 complaints from the last year within about 150 meters, for the
+-- small dots on the map. Parameters: lat, lat, lon, lon
+-- (0.0014 degrees of lat and 0.0019 of lon are both about 150 m in Boston)
+
+SELECT type, DATE_FORMAT(opened, '%%Y-%%m-%%d') AS opened, lat, lon
+FROM service_request
+WHERE lat BETWEEN %s - 0.0014 AND %s + 0.0014
+  AND lon BETWEEN %s - 0.0019 AND %s + 0.0019
+  AND opened >= NOW() - INTERVAL 1 YEAR
+ORDER BY opened DESC
 LIMIT 200;

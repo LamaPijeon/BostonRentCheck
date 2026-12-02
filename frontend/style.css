@@ -25,6 +25,8 @@ main {
   padding: 20px;
 }
 
+/* Search bar */
+
 form {
   display: flex;
   gap: 8px;
@@ -53,7 +55,8 @@ button {
   min-height: 1.2em;
 }
 
-/* Map on the left, side panel on the right, both the same height */
+/* Map on the left, side panel on the right */
+
 #layout {
   display: grid;
   grid-template-columns: 1fr 420px;
@@ -76,7 +79,7 @@ button {
 
 #side h2 {
   margin-top: 0;
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .hint {
@@ -84,36 +87,29 @@ button {
   font-size: 14px;
 }
 
-#worst-list {
-  padding-left: 20px;
-}
-
 #worst-list li {
   margin-bottom: 10px;
-  cursor: pointer;
 }
 
-#worst-list li:hover .name {
-  text-decoration: underline;
-}
-
-#worst-list .counts {
+.counts {
   display: block;
   color: #666;
   font-size: 14px;
 }
 
+/* Legend under the map */
+
 #legend {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  font-size: 14px;
   margin-top: 8px;
+  font-size: 14px;
 }
 
 #map-status {
-  color: #666;
   margin-left: auto;
+  color: #666;
 }
 
 .dot {
@@ -127,7 +123,8 @@ button {
 .orange { background: #e90; }
 .green { background: #3a3; }
 
-/* Search results inside the side panel */
+/* Search results */
+
 .back {
   display: inline-block;
   margin-bottom: 12px;
@@ -139,8 +136,10 @@ button {
   margin-bottom: 12px;
 }
 
-.box h2 {
-  font-size: 18px;
+.box h3 {
+  font-size: 15px;
+  text-transform: capitalize;
+  margin: 14px 0 4px;
 }
 
 .warning {
@@ -157,12 +156,18 @@ table {
 
 th, td {
   text-align: left;
+  vertical-align: top;
   padding: 4px 6px;
   border-bottom: 1px solid #eee;
-  vertical-align: top;
 }
 
-/* Phones and narrow windows: stack the panel under the map */
+/* 311 complaints at the searched building */
+tr.here {
+  background: #fff3f3;
+}
+
+/* Phones and small windows: panel goes under the map */
+
 @media (max-width: 800px) {
   header {
     padding: 16px 20px;
@@ -178,7 +183,6 @@ th, td {
   }
   #side {
     height: auto;
-    max-height: none;
   }
   #map-status {
     margin-left: 0;
