@@ -40,7 +40,7 @@ The JavaScript is split by feature in `frontend/js/`: setup.js (settings and pag
 
 ## Backend
 
-A small Flask app in `backend/app.py` that also serves the frontend at http://localhost:5001. Each teammate runs it against their own local MySQL, with their login in `backend/config.py` (gitignored, copied from `config.example.py`).
+A small Flask app in `backend/app.py` that also serves the frontend at http://localhost:5001. Each teammate runs it against their own local MySQL, with their login in `backend/config.py` (gitignored, never committed; the README shows what goes in it).
 
 - `GET /api/address?q=...` returns one building (like FAKE_ADDRESS). It calls the stored procedure building_report in `database/build/10_procedures.sql`, which returns 6 result sets and SIGNALs an error when no building matches
 - `GET /api/landlord?q=...` returns matching owner groups (like FAKE_LANDLORD)

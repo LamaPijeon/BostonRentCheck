@@ -56,22 +56,19 @@ mysql --unbuffered -u root -p boston_rent < database/build_clean_tables.sql
 
 This makes the clean tables (already in third normal form, with their indexes), the landlord view, and the stored procedures the website uses. The steps live in `database/build/`, one file each, and `build_clean_tables.sql` runs them in order.
 
-It takes several minutes because of the 311 data. It prints a progress line with the time as each of its 10 steps starts, so you can see it's still working (step 8, the 311 data, is the slow one). `--unbuffered` makes those lines show up right away.
+It takes about 40 minutes, almost all of it in step 8 (the 1.6 million 311 requests). It prints a progress line with the time as each of its 10 steps starts, so you can see it's still working. `--unbuffered` makes those lines show up right away. Step 8 prints nothing for a long time, which is normal.
 
 At the end it runs `database/check_build.sql`, which prints row counts and how much of the data got matched. Expect roughly 95% of violations, 98% of permits, and 75% of 311 requests (most of the rest are street intersections, which have no building), and close to 100 on the three date lines.
 
 To refresh the data later, run steps 1 through 3 again.
 
+Set up an older version of this project before (the one with `normalize_3nf.sql`)? Pull, then just run step 3 again. Your downloaded data and raw tables are still good, and step 3 replaces all the old tables.
+
 ## Running the website
 
-Each of us runs the backend against our own MySQL. Do this once:
+Each of us runs the backend against our own MySQL. Do this once.
 
-```
-cd backend
-cp config.example.py config.py
-```
-
-The website should not log in as root. Make a read only MySQL user for it (pick your own password, and type this at the `mysql -u root -p` prompt instead of saving it in a file):
+The website should not log in as root. Make a read only MySQL user for it. Open `mysql -u root -p`, then type this, with your own password in place of the example (type it here instead of saving it in a file):
 
 ```sql
 CREATE USER 'rentcheck'@'localhost' IDENTIFIED BY 'pick-a-long-password';
@@ -80,18 +77,28 @@ GRANT SELECT, EXECUTE ON boston_rent.* TO 'rentcheck'@'localhost';
 
 `SELECT` lets it read the tables and `EXECUTE` lets it run our functions and procedures. It can't change or delete anything, and it only works from your own computer.
 
-Then open `backend/config.py`, put in that password, and lock the file:
+Then make a file called `backend/config.py` with this in it, using that same password:
+
+```python
+DB_HOST = "localhost"
+DB_USER = "rentcheck"
+DB_PASSWORD = "pick-a-long-password"
+DB_NAME = "boston_rent"
+```
+
+And lock the file so only you can read it (from the project folder):
 
 ```
-chmod 600 config.py
+chmod 600 backend/config.py
 ```
 
 `config.py` is gitignored, so nobody's password gets committed. Never put a password in any other file, in a commit, or in the group chat.
 
-To start it (from the `backend` folder):
+To start it (from the project folder):
 
 ```
-source ../.venv/bin/activate
+source .venv/bin/activate
+cd backend
 python app.py
 ```
 
@@ -131,7 +138,8 @@ Workbench stops any query after 30 seconds by default, and the 311 steps take lo
 - **`mysql: command not found`**: see step 0. On Windows, use the full path: `"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"`.
 - **Error 2068 or 3948 (LOAD DATA LOCAL INFILE)**: you left out `--local-infile=1` in step 2.
 - **"File not found" or "Errcode: 2" on a CSV**: you're not in the project folder, or step 1 didn't finish.
-- **`Access denied for user root` when starting the backend**: the password in `backend/config.py` is wrong.
+- **`Access denied for user rentcheck`** in the backend Terminal: the password in `backend/config.py` does not match the one you gave `CREATE USER`. To reset it, run `ALTER USER 'rentcheck'@'localhost' IDENTIFIED BY 'new-password';` at the `mysql -u root -p` prompt and put the same one in `config.py`.
+- **`No module named config`**: `backend/config.py` is missing. See Running the website.
 - **`No module named flask` or `pymysql`**: you forgot `source .venv/bin/activate` in this Terminal window.
 - **Page says error -102 or connection refused**: the backend is not running, or it crashed. Look at the Terminal where you ran `python app.py`.
 - **Access to localhost was denied**: you went to port 5000, which macOS AirPlay uses. Use http://localhost:5001.
