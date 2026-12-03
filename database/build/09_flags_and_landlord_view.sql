@@ -1,7 +1,8 @@
-SELECT CONCAT(NOW(), '  Step 10 of 10: flags, landlord view, and report') AS progress;
+SELECT CONCAT(NOW(), '  Step 9 of 10: flags and landlord view') AS progress;
+-- above is just a progress message for the terminal, not a real query
 
 -- =====================================================================
--- 10a. Building flags
+-- 9a. Building flags
 -- =====================================================================
 
 -- 3 or more heat, pest, or water complaints in the last 2 years
@@ -16,16 +17,20 @@ WHERE c.category IN ('heat', 'pests', 'water')
 GROUP BY a.pid, c.category
 HAVING COUNT(*) >= 3;
 
--- Any open code violation
+-- Any open code violation (a violation reaches its building through
+-- its case and then the address)
 INSERT INTO building_flag (pid, flag_type, occurrences, last_seen)
-SELECT pid, 'open_violations', COUNT(*), DATE(MAX(status_date))
-FROM violation
-WHERE status = 'Open' AND pid IS NOT NULL
-GROUP BY pid;
+SELECT a.pid, 'open_violations', COUNT(*), DATE(MAX(vc.status_date))
+FROM violation_case vc
+JOIN violation v ON v.case_no = vc.case_no
+JOIN address a   ON a.sam_address_id = vc.sam_address_id
+WHERE vc.status = 'Open'
+  AND a.pid IS NOT NULL
+GROUP BY a.pid;
 
 
 -- =====================================================================
--- 10b. Landlord view: each owner group with its properties and problems
+-- 9b. Landlord view: each owner group with its properties and problems
 -- =====================================================================
 
 CREATE VIEW v_owner_portfolio AS
@@ -38,20 +43,10 @@ SELECT
   COUNT(DISTINCT v.violation_id) AS violations,
   COUNT(DISTINCT f.pid)          AS flagged_parcels
 FROM owner_group g
-JOIN owner o              ON o.owner_group_id = g.owner_group_id
-JOIN parcel p             ON p.owner_id = o.owner_id
-LEFT JOIN violation v     ON v.pid = p.pid
-LEFT JOIN building_flag f ON f.pid = p.pid
+JOIN owner o               ON o.owner_group_id = g.owner_group_id
+JOIN parcel p              ON p.owner_id = o.owner_id
+LEFT JOIN address a        ON a.pid = p.pid
+LEFT JOIN violation_case c ON c.sam_address_id = a.sam_address_id
+LEFT JOIN violation v      ON v.case_no = c.case_no
+LEFT JOIN building_flag f  ON f.pid = p.pid
 GROUP BY g.owner_group_id, g.mailing_key;
-
-
--- =====================================================================
--- 10c. Quick report
--- =====================================================================
-
-SELECT 'violations matched to an address' AS result,
-       ROUND(100 * COUNT(sam_address_id) / COUNT(*), 1) AS pct FROM violation
-UNION ALL
-SELECT 'permits matched to a parcel', ROUND(100 * COUNT(pid) / COUNT(*), 1) FROM permit
-UNION ALL
-SELECT '311 matched to an address', ROUND(100 * COUNT(sam_address_id) / COUNT(*), 1) FROM service_request;

@@ -19,7 +19,8 @@ SOURCE database/build/05_complaint_categories.sql
 SOURCE database/build/06_violations.sql
 SOURCE database/build/07_permits.sql
 SOURCE database/build/08_load_311.sql
-SOURCE database/build/09_match_311.sql
-SOURCE database/build/10_flags_view_and_report.sql
+SOURCE database/build/09_flags_and_landlord_view.sql
+SOURCE database/build/10_procedures.sql
 
-SELECT CONCAT(NOW(), '  Done') AS progress;
+SELECT CONCAT(NOW(), '  Done. Checking the results:') AS progress;
+SOURCE database/check_build.sql

@@ -1,4 +1,5 @@
 SELECT CONCAT(NOW(), '  Step 7 of 10: permits') AS progress;
+-- above is just a progress message for the terminal, not a real query
 
 -- =====================================================================
 -- 7. Permits: the city already gives each one a parcel ID

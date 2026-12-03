@@ -1,4 +1,5 @@
 SELECT CONCAT(NOW(), '  Step 5 of 10: complaint categories') AS progress;
+-- above is just a progress message for the terminal, not a real query
 
 -- =====================================================================
 -- 5. Complaint categories (sorted by keywords in the 311 type)
@@ -9,7 +10,7 @@ SELECT CONCAT(NOW(), '  Step 5 of 10: complaint categories') AS progress;
 
 INSERT IGNORE INTO complaint_category (type, category)
 SELECT DISTINCT
-  COALESCE(NULLIF(type, ''), 'Unknown'),
+  IFNULL(NULLIF(type, ''), 'Unknown'),
   CASE
     WHEN type LIKE '%heat%' THEN 'heat'
     WHEN type LIKE '%rodent%' OR type LIKE '%pest%' OR type LIKE '%bed bug%'

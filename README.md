@@ -48,37 +48,19 @@ mysql --local-infile=1 -u root -p < database/load_raw_data.sql
 
 This creates the `boston_rent` database with one `raw_` table per CSV.
 
-**3. Build the clean tables**
+**3. Build the database**
 
 ```
 mysql --unbuffered -u root -p boston_rent < database/build_clean_tables.sql
 ```
 
-The steps live in `database/build/`, one file each, and `build_clean_tables.sql` runs them in order. This takes several minutes because of the 311 data. It prints a progress line with the time as each of its 10 steps starts, so you can see it's still working. Steps 8 and 9 (the 311 data) are the slow ones. `--unbuffered` makes those lines show up right away. At the end it prints how much of the data got matched. Expect roughly 95% of violations, 98% of permits, and 75% of 311 requests (most of the rest are street intersections, which have no building).
+This makes the clean tables (already in third normal form, with their indexes), the landlord view, and the stored procedures the website uses. The steps live in `database/build/`, one file each, and `build_clean_tables.sql` runs them in order.
 
-**4. Put the tables in third normal form**
+It takes several minutes because of the 311 data. It prints a progress line with the time as each of its 10 steps starts, so you can see it's still working (step 8, the 311 data, is the slow one). `--unbuffered` makes those lines show up right away.
 
-```
-mysql -u root -p boston_rent < database/normalize_3nf.sql
-```
+At the end it runs `database/check_build.sql`, which prints row counts and how much of the data got matched. Expect roughly 95% of violations, 98% of permits, and 75% of 311 requests (most of the rest are street intersections, which have no building), and close to 100 on the three date lines.
 
-This removes a few columns that were stored twice (like a violation's parcel, which you can get through its address), and splits violations into cases. It's quick. Run it once after every build.
-
-**5. Check it worked**
-
-```
-mysql -u root -p boston_rent < database/check_build.sql
-```
-
-To refresh the data later, run steps 1 through 6 again.
-
-**6. Add the indexes the website needs**
-
-```
-mysql -u root -p boston_rent < database/add_indexes.sql
-```
-
-Quick. Without it the map and address search get slow.
+To refresh the data later, run steps 1 through 3 again.
 
 ## Running the website
 
@@ -96,7 +78,7 @@ CREATE USER 'rentcheck'@'localhost' IDENTIFIED BY 'pick-a-long-password';
 GRANT SELECT, EXECUTE ON boston_rent.* TO 'rentcheck'@'localhost';
 ```
 
-`SELECT` lets it read the tables and `EXECUTE` lets it use `clean_street()`. It can't change or delete anything, and it only works from your own computer.
+`SELECT` lets it read the tables and `EXECUTE` lets it run our functions and procedures. It can't change or delete anything, and it only works from your own computer.
 
 Then open `backend/config.py`, put in that password, and lock the file:
 
@@ -115,7 +97,7 @@ python app.py
 
 Open http://localhost:5001. Stop it with Ctrl+C. It reloads by itself when you save a file.
 
-The SQL behind each endpoint lives in `database/queries/`, one file per query. `app.py` just runs them and returns JSON.
+The SQL behind each endpoint lives in `database/`. The address search calls the `building_report` procedure in `database/build/10_procedures.sql`, and the landlord and map searches run the files in `database/queries/`. `app.py` just runs them and returns JSON.
 
 - `GET /api/address?q=124 Commonwealth Ave` returns one building
 - `GET /api/landlord?q=example properties` returns matching owner groups
@@ -153,6 +135,5 @@ Workbench stops any query after 30 seconds by default, and the 311 steps take lo
 - **`No module named flask` or `pymysql`**: you forgot `source .venv/bin/activate` in this Terminal window.
 - **Page says error -102 or connection refused**: the backend is not running, or it crashed. Look at the Terminal where you ran `python app.py`.
 - **Access to localhost was denied**: you went to port 5000, which macOS AirPlay uses. Use http://localhost:5001.
-- **Error 1146 (table doesn't exist)**: a step was skipped. Run steps 2, 3, and 4 in order.
-- **`Can't DROP` errors in step 4**: the database was already normalized. If you ran an older version of `normalize_3nf.sql`, rerun it with `mysql --force -u root -p boston_rent < database/normalize_3nf.sql` so the new steps still run.
-- **`Unknown column` for `pid`, `mailing_key`, `sam_address_id`, `status`, or `status_date`**: those columns are moved in step 4. Get them with a join instead. A violation's address, status, and status date are in `violation_case`, its parcel is `address.pid`, and an owner's mailing key is `owner_group.mailing_key`.
+- **Error 1146 (table doesn't exist)**: a step was skipped. Run steps 2 and 3 in order.
+- **`PROCEDURE boston_rent.building_report does not exist`**: step 3 didn't finish. Run it again.

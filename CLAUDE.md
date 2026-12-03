@@ -8,14 +8,13 @@ Always run SQL from Terminal in the project folder with the mysql client, never 
 
 1. `python database/download_data.py` downloads 5 CSVs into `data/raw/`
 2. `mysql --local-infile=1 -u root -p < database/load_raw_data.sql` loads them into raw\_ tables (all TEXT)
-3. `mysql -u root -p boston_rent < database/build_clean_tables.sql` builds the clean tables (slow, about 1.6M 311 rows). It runs the 10 step files in `database/build/` in order with SOURCE, so it only works from the project folder
-4. `mysql -u root -p boston_rent < database/normalize_3nf.sql` puts the tables in 3NF
-5. `mysql -u root -p boston_rent < database/check_build.sql` checks counts and match rates
-6. `mysql -u root -p boston_rent < database/add_indexes.sql` adds the indexes the backend needs
+3. `mysql -u root -p boston_rent < database/build_clean_tables.sql` builds everything (slow, about 1.6M 311 rows): the clean tables already in 3NF with their indexes, the landlord view, and the stored procedures. It runs the 10 step files in `database/build/` in order with SOURCE, so it only works from the project folder. At the end it runs `database/check_build.sql`, which checks counts and match rates
+
+To change only the procedures, rerun `database/build/10_procedures.sql` by itself.
 
 On this Mac, mysql lives at `/usr/local/mysql/bin/mysql`.
 
-## Database (boston_rent), after normalize_3nf.sql
+## Database (boston_rent)
 
 - owner_group (owner_group_id, mailing_key)
 - owner (owner_id, owner_group_id, owner_name)
@@ -31,7 +30,7 @@ On this Mac, mysql lives at `/usr/local/mysql/bin/mysql`.
 
 Joins: a violation reaches its address through violation_case, and its parcel through address.pid. An owner's mailing address is in owner_group. Keep everything in 3NF: do not add columns that can be reached with a join.
 
-SQL helper functions from the build: clean_street(), clean_zip(), to_number(), to_datetime(). Use to_datetime() for dates, never CAST(NULLIF(...) AS DATETIME), which silently gives NULL in MySQL 8.0.
+SQL helper functions from the build: clean_street(), clean_zip(), to_number(), to_datetime(). Functions are declared DETERMINISTIC (MySQL needs it with binary logging on) and use DELIMITER //, like in class. Use to_datetime() for dates, never CAST(NULLIF(...) AS DATETIME), which silently gives NULL in MySQL 8.0.
 
 ## Frontend
 
@@ -43,11 +42,11 @@ The JavaScript is split by feature in `frontend/js/`: setup.js (settings and pag
 
 A small Flask app in `backend/app.py` that also serves the frontend at http://localhost:5001. Each teammate runs it against their own local MySQL, with their login in `backend/config.py` (gitignored, copied from `config.example.py`).
 
-- `GET /api/address?q=...` returns one building (like FAKE_ADDRESS)
+- `GET /api/address?q=...` returns one building (like FAKE_ADDRESS). It calls the stored procedure building_report in `database/build/10_procedures.sql`, which returns 6 result sets and SIGNALs an error when no building matches
 - `GET /api/landlord?q=...` returns matching owner groups (like FAKE_LANDLORD)
 - `GET /api/map?south=&west=&north=&east=` returns buildings in view (like FAKE_MAP)
 
-Every query lives in its own file in `database/queries/`. Keep the logic in SQL and the Python thin. Query files use pymysql parameters, so a literal percent sign is written %%.
+The landlord and map queries each live in their own file in `database/queries/`. Keep the logic in SQL and the Python thin. Query files use pymysql parameters, so a literal percent sign is written %%. Procedure files are run by the mysql client, so they use a single %.
 
 ## Style
 

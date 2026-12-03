@@ -37,8 +37,8 @@ SELECT
   b.address,
   b.lat,
   b.lon,
-  COALESCE(vc.violations, 0) AS violations,
-  COALESCE(fc.flags, 0)      AS flags
+  IFNULL(vc.violations, 0) AS violations,
+  IFNULL(fc.flags, 0)      AS flags
 FROM in_view b
 LEFT JOIN violation_counts vc ON vc.pid = b.pid
 LEFT JOIN flag_counts fc      ON fc.pid = b.pid

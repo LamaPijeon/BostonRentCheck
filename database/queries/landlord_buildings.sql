@@ -24,7 +24,7 @@ violation_counts AS (
 SELECT
   b.pid,
   b.address_text,
-  COALESCE(vc.violations, 0) AS violations,
+  IFNULL(vc.violations, 0) AS violations,
   EXISTS (SELECT 1 FROM building_flag f WHERE f.pid = b.pid) AS flagged
 FROM buildings b
 LEFT JOIN violation_counts vc ON vc.pid = b.pid
