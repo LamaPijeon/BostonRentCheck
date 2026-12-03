@@ -12,12 +12,10 @@ DROP VIEW IF EXISTS v_owner_portfolio;
 -- turn off foreign key checks so the tables can be dropped in any order
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS building_flag, permit, service_request, violation, violation_case,
-                     complaint_category, address, parcel, owner, owner_group;
+                     complaint_category, address, parcel, owner, owner_group; -- every table we'll be working with
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- Owners who share a tax mailing address (one landlord, many LLCs).
--- The mailing address lives here and not in owner, because it decides
--- the group (otherwise owner_group_id would depend on mailing_key).
 CREATE TABLE owner_group (
   owner_group_id INT AUTO_INCREMENT PRIMARY KEY,
   mailing_key    VARCHAR(255) UNIQUE
@@ -43,7 +41,7 @@ CREATE TABLE parcel (
 );
 
 -- Every official city address. The other tables connect through this one.
--- num_from and num_to hold a range, so 6-10 A St covers 6 through 10.
+-- num_from and num_to is a range -> 6-10 covers 6 through 10.
 CREATE TABLE address (
   sam_address_id INT PRIMARY KEY,
   pid            VARCHAR(20),
@@ -61,15 +59,14 @@ CREATE TABLE address (
   FOREIGN KEY (pid) REFERENCES parcel (pid)
 );
 
--- Sorts the 311 complaint types into a few categories
+-- Sorts the 311 complaint types into categories
 CREATE TABLE complaint_category (
   type     VARCHAR(255) PRIMARY KEY,
   category VARCHAR(30)
 );
 
--- One case can have several violations, and they all share the same
--- address, status, and status date. Those depend on the case, not on
--- each violation, so they live here, one row per case.
+-- One case can have several violations. depend on the case, not on
+-- each violation, so they live here
 CREATE TABLE violation_case (
   case_no        VARCHAR(50) PRIMARY KEY,
   sam_address_id INT,
@@ -79,7 +76,6 @@ CREATE TABLE violation_case (
 );
 
 -- A violation reaches its address through its case, and its parcel
--- through address.pid, so neither is stored here.
 CREATE TABLE violation (
   violation_id INT AUTO_INCREMENT PRIMARY KEY,
   case_no      VARCHAR(50),
