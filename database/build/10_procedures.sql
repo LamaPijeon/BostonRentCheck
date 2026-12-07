@@ -103,8 +103,11 @@ BEGIN
 END //
 
 -- ---------------------------------------------------------------------
--- building_311: 311 complaints from the last year within about 150 m
--- (0.0014 degrees of lat and 0.0019 of lon are both about 150 m here)
+-- building_311: 311 complaints from the last year within 150 m
+-- The BETWEEN box (0.0014 degrees of lat and 0.0019 of lon, both about
+-- 150 m here) is a quick first cut that can use the lat/lon index.
+-- ST_Distance_Sphere then keeps only complaints truly within 150 m,
+-- so the area is a circle instead of a square.
 -- ---------------------------------------------------------------------
 
 CREATE PROCEDURE building_311
@@ -124,6 +127,7 @@ BEGIN
     LEFT JOIN address a       ON a.sam_address_id = sr.sam_address_id
     WHERE sr.lat BETWEEN lat_param - 0.0014 AND lat_param + 0.0014
       AND sr.lon BETWEEN lon_param - 0.0019 AND lon_param + 0.0019
+      AND ST_Distance_Sphere(POINT(sr.lon, sr.lat), POINT(lon_param, lat_param)) <= 150
       AND sr.opened >= NOW() - INTERVAL 1 YEAR
   ),
   ranked AS (
@@ -150,6 +154,7 @@ BEGIN
   FROM service_request
   WHERE lat BETWEEN lat_param - 0.0014 AND lat_param + 0.0014
     AND lon BETWEEN lon_param - 0.0019 AND lon_param + 0.0019
+    AND ST_Distance_Sphere(POINT(lon, lat), POINT(lon_param, lat_param)) <= 150
     AND opened >= NOW() - INTERVAL 1 YEAR
   ORDER BY opened DESC
   LIMIT 200;
